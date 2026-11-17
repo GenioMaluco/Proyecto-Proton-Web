@@ -16,6 +16,7 @@
     BOOKMARKS: "proton_manual_bookmarks_v1",
     PREFS: "proton_reader_prefs_v1",
     CUSTOM_NOTES: "proton_custom_handwritten_notes_v1",
+    ELEVENLABS_CFG: "proton_elevenlabs_voice_cfg_v1",
   };
 
   // --- Recursos gráficos (portada, fondos por capítulo y retratos) ---
@@ -81,10 +82,23 @@
       rate: 1.0,
       paraIndex: 0,
       utterance: null,
-      mode: "tts", // "tts" | "mp3"
+      engine: "elevenlabs_hybrid", // "elevenlabs_hybrid" | "elevenlabs_live" | "browser_tts"
+      voiceId: "J1MJX4cMJWohOm67gEFi",
+      apiKey: "",
+      stability: 0.5,
+      similarityBoost: 0.8,
+      localServerAvailable: false,
+      activeAudioUrl: null,
+      lastCustomBlobUrl: null,
+      mp3SyncActive: false,
+      mp3PartIndex: 0,
+      mp3ChunkRanges: [],
     },
     observer: null,
   };
+
+  // Caché en memoria de audios generados por párrafo para no consumir tokens repetidos
+  const elevenLabsBlobCache = new Map();
 
   // --- LocalStorage Helpers ---
   function loadPersistedState() {
@@ -104,8 +118,33 @@
       if (savedPrefs) {
         state.readerPrefs = { ...state.readerPrefs, ...savedPrefs };
       }
+      const savedElCfg = JSON.parse(localStorage.getItem(STORAGE_KEYS.ELEVENLABS_CFG) || "null");
+      if (savedElCfg) {
+        state.tts.engine = savedElCfg.engine || "elevenlabs_hybrid";
+        state.tts.voiceId = savedElCfg.voiceId || "J1MJX4cMJWohOm67gEFi";
+        state.tts.apiKey = savedElCfg.apiKey || "";
+        state.tts.stability = savedElCfg.stability ?? 0.5;
+        state.tts.similarityBoost = savedElCfg.similarityBoost ?? 0.8;
+      }
     } catch (e) {
       console.warn("No se pudo leer localStorage:", e);
+    }
+  }
+
+  function saveElevenLabsConfig() {
+    try {
+      localStorage.setItem(
+        STORAGE_KEYS.ELEVENLABS_CFG,
+        JSON.stringify({
+          engine: state.tts.engine,
+          voiceId: state.tts.voiceId,
+          apiKey: state.tts.apiKey,
+          stability: state.tts.stability,
+          similarityBoost: state.tts.similarityBoost,
+        })
+      );
+    } catch (e) {
+      // ignore
     }
   }
 
@@ -366,9 +405,10 @@
                  id="${p.id}"
                  data-para-num="${p.numero}"
                  data-chapter-idx="${cap.index}">
-              <span class="para-text">${escapeHtml(p.texto)}</span>
+              <span class="para-text" data-raw-text="${escapeHtml(p.texto)}">${escapeHtml(p.texto)}</span>
               <div class="para-actions">
-                <button class="para-btn" data-tts-from="${p.numero}" title="Leer en voz alta desde este párrafo">🔊 Leer aquí</button>
+                <button class="para-btn" data-tts-from="${p.numero}" title="Dictar en voz alta desde este párrafo con tu voz de ElevenLabs">🎙️ Escuchar mi voz</button>
+                <button class="para-btn" data-dl-para-mp3="${p.numero}" title="Generar y descargar archivo MP3 de este párrafo con tu voz de ElevenLabs">💾 MP3</button>
                 <button class="para-btn" data-bookmark-para="${p.numero}" title="Guardar marcador o cita">
                   ${isBookmarked ? "★ Guardado" : "☆ Marcar"}
                 </button>
@@ -509,18 +549,54 @@
       .join("");
   }
 
-  // --- Audiobook & TTS Read-Along (HU-4.4: SCRUM-35 & SCRUM-36) ---
+  // --- Audiobook, ElevenLabs Voice Dictation & Read-Along (HU-4.4: SCRUM-35 & SCRUM-36) ---
+  // Divide los párrafos del capítulo en los bloques de 4,000 caracteres que usa narrador.py para parte01.mp3, parte02.mp3...
+  function buildChapterMp3Map(cap) {
+    if (!cap || !cap.parrafos || !cap.parrafos.length) return [];
+    const partFiles = (cap.audios || []).filter((p) => /parte\d+\.mp3$/i.test(p));
+    const mergedFile = (cap.audios || []).find((p) => !/parte\d+\.mp3$/i.test(p));
+    const tracks = partFiles.length > 0 ? partFiles : mergedFile ? [mergedFile] : [];
+    if (!tracks.length) return [];
+
+    // Calcular rangos acumulados de caracteres por párrafo
+    let totalChars = 0;
+    const paraSpans = cap.parrafos.map((p, idx) => {
+      const start = totalChars;
+      const len = Math.max(1, (p.texto || "").length + 1);
+      totalChars += len;
+      return { paraIndex: idx, paraNum: p.numero, paraId: p.id, startChar: start, endChar: totalChars, len };
+    });
+
+    if ( tracks.length === 1 ) {
+      return [{ trackUrl: tracks[0], startChar: 0, endChar: totalChars, paras: paraSpans }];
+    }
+
+    const chunkSize = Math.ceil(totalChars / tracks.length);
+    return tracks.map((trackUrl, tIdx) => {
+      const cStart = tIdx * chunkSize;
+      const cEnd = tIdx === tracks.length - 1 ? totalChars : (tIdx + 1) * chunkSize;
+      const paras = paraSpans.filter((ps) => ps.endChar > cStart && ps.startChar < cEnd);
+      return { trackUrl, startChar: cStart, endChar: cEnd, paras };
+    });
+  }
+
   function setupChapterAudioOptions(cap) {
     const mp3Select = document.getElementById("mp3-track-select");
     const mp3Player = document.getElementById("native-mp3-player");
     if (!mp3Select || !mp3Player) return;
 
+    state.tts.mp3ChunkRanges = buildChapterMp3Map(cap);
+
     if (cap.audios && cap.audios.length > 0) {
       mp3Select.style.display = "inline-block";
       mp3Select.innerHTML =
-        `<option value="">🎧 Pistas MP3 ElevenLabs (${cap.audios.length})...</option>` +
+        `<option value="">🎙️ Pistas MP3 Mi Voz ElevenLabs (${cap.audios.length})...</option>` +
         cap.audios
-          .map((path, i) => `<option value="${path}">Parte ${i + 1} — ${path.split("/").pop()}</option>`)
+          .map((path, i) => {
+            const isMerged = !/parte\d+\.mp3$/i.test(path);
+            const label = isMerged ? `🌟 Capítulo Completo (${path.split("/").pop()})` : `Parte ${i + 1} — ${path.split("/").pop()}`;
+            return `<option value="${path}">${label}</option>`;
+          })
           .join("");
     } else {
       mp3Select.style.display = "none";
@@ -529,15 +605,144 @@
     }
   }
 
-  function startTTSFromParagraph(paraNum) {
-    if (!("speechSynthesis" in window)) {
-      alert("Tu navegador no soporta Web Speech API para lectura en voz alta.");
-      return;
+  // Comprueba si el servidor local tools/elevenlabs_dictado_server.py está activo en 127.0.0.1:8765
+  async function checkLocalElevenLabsServer() {
+    try {
+      const ctrl = new AbortController();
+      const tid = setTimeout(() => ctrl.abort(), 1200);
+      const res = await fetch("http://127.0.0.1:8765/api/status", { signal: ctrl.signal });
+      clearTimeout(tid);
+      if (res.ok) {
+        const data = await res.json();
+        state.tts.localServerAvailable = Boolean(data && data.ok && data.has_env_key);
+        const badge = document.getElementById("el-server-badge");
+        if (badge && state.tts.localServerAvailable) {
+          badge.textContent = `🟢 Servidor Local ElevenLabs Activo (${state.tts.voiceId})`;
+          badge.style.borderColor = "#10b981";
+          badge.style.color = "#34d399";
+        }
+        return state.tts.localServerAvailable;
+      }
+    } catch (e) {
+      state.tts.localServerAvailable = false;
     }
+    return false;
+  }
+
+  // Solicita el audio MP3 de un texto con tu voz de ElevenLabs (vía Servidor Local .env o API directa)
+  async function requestElevenLabsAudioBlob(text, paraId = "custom") {
+    const voiceId = (state.tts.voiceId || "J1MJX4cMJWohOm67gEFi").trim();
+    const cacheKey = `${voiceId}|${text}`;
+    if (elevenLabsBlobCache.has(cacheKey)) {
+      return elevenLabsBlobCache.get(cacheKey);
+    }
+
+    // 1. Intentar con el servidor local (usa tu .env automáticamente y guarda caché en disco)
+    try {
+      const resLocal = await fetch("http://127.0.0.1:8765/api/tts", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          text,
+          voice_id: voiceId,
+          model_id: "eleven_multilingual_v2",
+          para_id: paraId,
+        }),
+      });
+      if (resLocal.ok) {
+        const blob = await resLocal.blob();
+        const url = URL.createObjectURL(blob);
+        elevenLabsBlobCache.set(cacheKey, url);
+        state.tts.localServerAvailable = true;
+        return url;
+      }
+    } catch (e) {
+      // Servidor local no iniciado, continuar con API directa si hay API Key
+    }
+
+    // 2. Intentar directamente contra la API de ElevenLabs si el usuario ingresó su API Key
+    const apiKey = (state.tts.apiKey || "").trim();
+    if (!apiKey) {
+      throw new Error("NO_API_KEY");
+    }
+
+    const resApi = await fetch(
+      `https://api.elevenlabs.io/v1/text-to-speech/${encodeURIComponent(voiceId)}?output_format=mp3_44100_128`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "xi-api-key": apiKey,
+        },
+        body: JSON.stringify({
+          text,
+          model_id: "eleven_multilingual_v2",
+          voice_settings: {
+            stability: Number(state.tts.stability ?? 0.5),
+            similarity_boost: Number(state.tts.similarityBoost ?? 0.8),
+          },
+        }),
+      }
+    );
+
+    if (!resApi.ok) {
+      const errTxt = await resApi.text().catch(() => "");
+      throw new Error(`ElevenLabs API (${resApi.status}): ${errTxt.slice(0, 120)}`);
+    }
+
+    const blob = await resApi.blob();
+    const url = URL.createObjectURL(blob);
+    elevenLabsBlobCache.set(cacheKey, url);
+    return url;
+  }
+
+  // Resalta palabra por palabra dentro del párrafo activo según el progreso (0..1) del dictado
+  function renderKaraokeWordsInParagraph(paraId, progress01) {
+    const paraEl = document.getElementById(paraId);
+    if (!paraEl) return;
+    const textSpan = paraEl.querySelector(".para-text");
+    if (!textSpan) return;
+    const raw = textSpan.getAttribute("data-raw-text") || textSpan.textContent || "";
+    const words = raw.split(/(\s+)/);
+    // Contar solo tokens de palabras reales
+    const wordIndices = [];
+    words.forEach((tok, idx) => {
+      if (tok.trim().length > 0) wordIndices.push(idx);
+    });
+    if (!wordIndices.length) return;
+    const activeWordOrd = Math.min(
+      wordIndices.length - 1,
+      Math.max(0, Math.floor(progress01 * wordIndices.length))
+    );
+    const targetTokenIdx = wordIndices[activeWordOrd];
+
+    textSpan.innerHTML = words
+      .map((tok, idx) => {
+        if (idx === targetTokenIdx) {
+          return `<mark class="dictation-word-active">${tok}</mark>`;
+        }
+        if (idx < targetTokenIdx && tok.trim().length > 0) {
+          return `<span class="dictation-word-spoken">${tok}</span>`;
+        }
+        return tok;
+      })
+      .join("");
+  }
+
+  function restoreAllParagraphsPlainText() {
+    document.querySelectorAll("#reader-paragraphs-container .para-text[data-raw-text]").forEach((span) => {
+      const raw = span.getAttribute("data-raw-text");
+      if (raw !== null && span.innerHTML.includes("<")) {
+        span.innerHTML = raw;
+      }
+    });
+  }
+
+  function startTTSFromParagraph(paraNum) {
     const cap = DATA.capitulos.find((c) => c.index === state.currentChapterIdx);
     if (!cap || !cap.parrafos.length) return;
 
-    window.speechSynthesis.cancel();
+    stopTTS(false);
     const startIdx = Math.max(
       0,
       cap.parrafos.findIndex((p) => p.numero >= paraNum)
@@ -548,7 +753,62 @@
     speakCurrentParagraph();
   }
 
-  function speakCurrentParagraph() {
+  // Reproducción sincronizada usando los archivos MP3 de tu voz de ElevenLabs en proyecto_proton/outputs/MiAudiolibro/
+  function startSyncedChapterMp3FromParagraph(cap, paraIndex) {
+    const mp3Player = document.getElementById("native-mp3-player");
+    const mp3Select = document.getElementById("mp3-track-select");
+    if (!mp3Player) return false;
+
+    const chunks = state.tts.mp3ChunkRanges && state.tts.mp3ChunkRanges.length
+      ? state.tts.mp3ChunkRanges
+      : buildChapterMp3Map(cap);
+    if (!chunks.length) return false;
+
+    // Buscar en qué archivo parteXX.mp3 se encuentra este párrafo
+    let chunkIdx = chunks.findIndex((ch) => ch.paras.some((ps) => ps.paraIndex === paraIndex));
+    if (chunkIdx < 0) chunkIdx = 0;
+    const chunk = chunks[chunkIdx];
+    const targetSpan = chunk.paras.find((ps) => ps.paraIndex === paraIndex) || chunk.paras[0];
+
+    state.tts.mp3SyncActive = true;
+    state.tts.mp3PartIndex = chunkIdx;
+    mp3Player.style.display = "inline-block";
+    mp3Player.playbackRate = state.tts.rate || 1.0;
+
+    if (mp3Select) mp3Select.value = chunk.trackUrl;
+
+    const seekRatio = chunk.endChar > chunk.startChar && targetSpan
+      ? Math.max(0, Math.min(0.98, (targetSpan.startChar - chunk.startChar) / (chunk.endChar - chunk.startChar)))
+      : 0;
+
+    const playAndSync = () => {
+      if (mp3Player.duration && isFinite(mp3Player.duration) && seekRatio > 0) {
+        mp3Player.currentTime = seekRatio * mp3Player.duration;
+      }
+      mp3Player.playbackRate = state.tts.rate || 1.0;
+      mp3Player.play().catch(() => {});
+    };
+
+    if (mp3Player.getAttribute("data-loaded-track") !== chunk.trackUrl) {
+      mp3Player.setAttribute("data-loaded-track", chunk.trackUrl);
+      mp3Player.src = chunk.trackUrl;
+      mp3Player.addEventListener("loadedmetadata", playAndSync, { once: true });
+    } else {
+      playAndSync();
+    }
+
+    const para = cap.parrafos[paraIndex] || cap.parrafos[0];
+    highlightActiveParagraph(para.id, true);
+    saveProgress(cap.index, para.numero, cap.paragraph_count);
+    const statusText = document.getElementById("audio-now-playing");
+    if (statusText) {
+      statusText.textContent = `🎙️ Mi Voz ElevenLabs (MP3) · ${cap.titulo} · Párrafo ${para.numero}/${cap.paragraph_count}`;
+    }
+    updateAudioButtonsUI();
+    return true;
+  }
+
+  async function speakCurrentParagraph() {
     const cap = DATA.capitulos.find((c) => c.index === state.currentChapterIdx);
     if (!cap || state.tts.paraIndex >= cap.parrafos.length) {
       stopTTS();
@@ -556,14 +816,99 @@
     }
 
     const para = cap.parrafos[state.tts.paraIndex];
+    restoreAllParagraphsPlainText();
     highlightActiveParagraph(para.id, true);
     saveProgress(cap.index, para.numero, cap.paragraph_count);
 
+    // Sincronizar también el cuadro de dictado del estudio ElevenLabs si está abierto
+    const customBox = document.getElementById("el-custom-dictation-text");
+    if (customBox) customBox.value = para.texto;
+
     const statusText = document.getElementById("audio-now-playing");
-    if (statusText) {
-      statusText.textContent = `Narrando ${cap.titulo} · Párrafo ${para.numero}/${cap.paragraph_count}`;
-    }
     updateAudioButtonsUI();
+
+    const engine = state.tts.engine || "elevenlabs_hybrid";
+    const hasLocalChapterMp3 = Array.isArray(cap.audios) && cap.audios.length > 0;
+    const canUseLiveApi = state.tts.localServerAvailable || Boolean((state.tts.apiKey || "").trim());
+
+    // 1. Si el modo es Híbrido y existen los MP3 de tu voz de ElevenLabs en el capítulo (y no se forzó API párrafo a párrafo):
+    if (engine === "elevenlabs_hybrid" && hasLocalChapterMp3 && !canUseLiveApi) {
+      if (startSyncedChapterMp3FromParagraph(cap, state.tts.paraIndex)) {
+        return;
+      }
+    }
+
+    // 2. Si el modo es ElevenLabs (Live o Hybrid con API/Servidor Local activo): Dictado Párrafo por Párrafo con tu voz J1MJX4cMJWohOm67gEFi
+    if (engine === "elevenlabs_live" || (engine === "elevenlabs_hybrid" && canUseLiveApi)) {
+      try {
+        if (statusText) {
+          statusText.textContent = `🎙️ Generando dictado con tu voz ElevenLabs (${state.tts.voiceId}) · Párrafo ${para.numero}/${cap.paragraph_count}...`;
+        }
+        const blobUrl = await requestElevenLabsAudioBlob(para.texto, para.id);
+        if (!state.tts.playing) return;
+
+        // Pre-cargar en segundo plano el siguiente párrafo para transición instantánea
+        if (state.tts.paraIndex + 1 < cap.parrafos.length) {
+          const nextPara = cap.parrafos[state.tts.paraIndex + 1];
+          requestElevenLabsAudioBlob(nextPara.texto, nextPara.id).catch(() => {});
+        }
+
+        const mp3Player = document.getElementById("native-mp3-player");
+        if (mp3Player) {
+          state.tts.mp3SyncActive = false;
+          mp3Player.style.display = "inline-block";
+          mp3Player.setAttribute("data-loaded-track", blobUrl);
+          mp3Player.src = blobUrl;
+          mp3Player.playbackRate = state.tts.rate || 1.0;
+
+          mp3Player.ontimeupdate = () => {
+            if (!state.tts.playing || state.tts.mp3SyncActive) return;
+            if (mp3Player.duration && isFinite(mp3Player.duration)) {
+              renderKaraokeWordsInParagraph(para.id, mp3Player.currentTime / mp3Player.duration);
+            }
+          };
+
+          mp3Player.onended = () => {
+            if (!state.tts.playing || state.tts.paused || state.tts.mp3SyncActive) return;
+            state.tts.paraIndex += 1;
+            speakCurrentParagraph();
+          };
+
+          if (statusText) {
+            statusText.textContent = `🎙️ Dictando con Mi Voz ElevenLabs · ${cap.titulo} · Párrafo ${para.numero}/${cap.paragraph_count}`;
+          }
+          await mp3Player.play();
+          return;
+        }
+      } catch (err) {
+        // Si falló la llamada a API y el capítulo tiene MP3 pre-generados de ElevenLabs, usar el MP3 del capítulo
+        if (hasLocalChapterMp3 && startSyncedChapterMp3FromParagraph(cap, state.tts.paraIndex)) {
+          return;
+        }
+        if (statusText) {
+          statusText.textContent = `⚠️ Para dictar capítulos nuevos con tu voz ElevenLabs, inicia tools/elevenlabs_dictado_server.py o pega tu API Key en ⚙️ Voz. Usando voz del sistema...`;
+        }
+      }
+    }
+
+    // 3. Si estamos en Hybrid con MP3 del capítulo disponible, reproducirlo sincronizado
+    if (hasLocalChapterMp3 && engine !== "browser_tts") {
+      if (startSyncedChapterMp3FromParagraph(cap, state.tts.paraIndex)) {
+        return;
+      }
+    }
+
+    // 4. Respaldo Web Speech API con resaltado palabra por palabra
+    if (!("speechSynthesis" in window)) {
+      alert("Configura tu API Key de ElevenLabs en '⚙️ Configurar Voz ElevenLabs' para escuchar este capítulo.");
+      stopTTS();
+      return;
+    }
+
+    window.speechSynthesis.cancel();
+    if (statusText) {
+      statusText.textContent = `🗣️ Narrando (${cap.titulo}) · Párrafo ${para.numero}/${cap.paragraph_count}`;
+    }
 
     const u = new SpeechSynthesisUtterance(para.texto);
     u.lang = "es-MX";
@@ -572,6 +917,12 @@
     const voices = window.speechSynthesis.getVoices();
     const esVoice = voices.find((v) => v.lang.toLowerCase().startsWith("es"));
     if (esVoice) u.voice = esVoice;
+
+    u.onboundary = (ev) => {
+      if (typeof ev.charIndex === "number" && para.texto.length > 0) {
+        renderKaraokeWordsInParagraph(para.id, ev.charIndex / para.texto.length);
+      }
+    };
 
     u.onend = () => {
       if (!state.tts.playing || state.tts.paused) return;
@@ -588,34 +939,52 @@
   }
 
   function togglePlayPauseTTS() {
-    if (!("speechSynthesis" in window)) return;
+    const mp3Player = document.getElementById("native-mp3-player");
     if (!state.tts.playing) {
       switchView("reader");
+      setAudioDockOpen(true);
       startTTSFromParagraph(state.currentParagraphNum || 1);
       return;
     }
     if (state.tts.paused) {
-      window.speechSynthesis.resume();
       state.tts.paused = false;
+      if (mp3Player && mp3Player.src && mp3Player.style.display !== "none") {
+        mp3Player.play().catch(() => {});
+      } else if ("speechSynthesis" in window) {
+        window.speechSynthesis.resume();
+      }
     } else {
-      window.speechSynthesis.pause();
       state.tts.paused = true;
+      if (mp3Player && !mp3Player.paused) {
+        mp3Player.pause();
+      }
+      if ("speechSynthesis" in window) {
+        window.speechSynthesis.pause();
+      }
     }
     updateAudioButtonsUI();
   }
 
-  function stopTTS() {
+  function stopTTS(resetUI = true) {
     if ("speechSynthesis" in window) {
       window.speechSynthesis.cancel();
     }
+    const mp3Player = document.getElementById("native-mp3-player");
+    if (mp3Player) {
+      mp3Player.pause();
+    }
     state.tts.playing = false;
     state.tts.paused = false;
-    document.querySelectorAll(".reader-paragraph.reading-active").forEach((el) => {
-      el.classList.remove("reading-active");
-    });
-    const statusText = document.getElementById("audio-now-playing");
-    if (statusText) {
-      statusText.textContent = "Modo Audiolibro (Read-Along) listo · Pulsa ▶ Reproducir";
+    state.tts.mp3SyncActive = false;
+    if (resetUI) {
+      restoreAllParagraphsPlainText();
+      document.querySelectorAll(".reader-paragraph.reading-active").forEach((el) => {
+        el.classList.remove("reading-active");
+      });
+      const statusText = document.getElementById("audio-now-playing");
+      if (statusText) {
+        statusText.textContent = `🎙️ Dictado Mi Voz ElevenLabs (${state.tts.voiceId}) listo · Pulsa ▶ Narrar Mi Voz`;
+      }
     }
     updateAudioButtonsUI();
   }
@@ -635,17 +1004,23 @@
 
   function updateAudioButtonsUI() {
     const playBtn = document.getElementById("btn-audio-play");
+    const topPlayBtn = document.getElementById("btn-play-elevenlabs-chapter");
     const dot = document.getElementById("audio-pulse-dot");
     const bubbleDot = document.getElementById("audio-bubble-dot");
     const isPlayingNow = state.tts.playing && !state.tts.paused;
     if (playBtn) {
       if (!state.tts.playing) {
-        playBtn.textContent = "▶ Narrar";
+        playBtn.textContent = "▶ Narrar Mi Voz";
       } else if (state.tts.paused) {
         playBtn.textContent = "▶ Reanudar";
       } else {
         playBtn.textContent = "⏸ Pausar";
       }
+    }
+    if (topPlayBtn) {
+      topPlayBtn.textContent = isPlayingNow
+        ? "⏸ Pausar Dictado ElevenLabs"
+        : "🎙️ Escuchar con Mi Voz (ElevenLabs)";
     }
     if (dot) {
       dot.classList.toggle("playing", isPlayingNow);
@@ -1112,6 +1487,32 @@
         return;
       }
 
+      if (target.dataset.dlParaMp3 !== undefined) {
+        const pNum = Number(target.dataset.dlParaMp3);
+        const cap = DATA.capitulos.find((c) => c.index === state.currentChapterIdx);
+        const para = cap?.parrafos?.find((p) => p.numero === pNum);
+        if (para) {
+          const origText = target.textContent;
+          target.textContent = "⏳ Generando...";
+          requestElevenLabsAudioBlob(para.texto, para.id)
+            .then((blobUrl) => {
+              const a = document.createElement("a");
+              a.href = blobUrl;
+              a.download = `proyecto_proton_cap${cap.index}_parrafo_${para.numero}.mp3`;
+              a.click();
+              target.textContent = "✅ MP3";
+              setTimeout(() => (target.textContent = origText), 2000);
+            })
+            .catch(() => {
+              target.textContent = origText;
+              const drawer = document.getElementById("elevenlabs-studio-drawer");
+              if (drawer) drawer.style.display = "block";
+              alert("Para descargar el MP3 de un párrafo individual con tu voz de ElevenLabs, inicia 'python tools/elevenlabs_dictado_server.py' o pega tu API Key en el panel ⚙️ Configurar Voz ElevenLabs.");
+            });
+        }
+        return;
+      }
+
       if (target.dataset.bookmarkPara !== undefined) {
         toggleBookmark(state.currentChapterIdx, Number(target.dataset.bookmarkPara));
         return;
@@ -1201,34 +1602,224 @@
       renderCharacterCardsGrid();
     });
 
-    // Audio / TTS controls (burbuja abrible/cerrable)
+    // Audio / TTS / ElevenLabs Dictation controls (burbuja abrible/cerrable + estudio de voz)
     document.getElementById("btn-audio-bubble")?.addEventListener("click", () => setAudioDockOpen(true));
     document.getElementById("btn-audio-close")?.addEventListener("click", () => setAudioDockOpen(false));
     document.getElementById("btn-audio-play")?.addEventListener("click", togglePlayPauseTTS);
-    document.getElementById("btn-audio-stop")?.addEventListener("click", stopTTS);
+    document.getElementById("btn-play-elevenlabs-chapter")?.addEventListener("click", togglePlayPauseTTS);
+    document.getElementById("btn-audio-stop")?.addEventListener("click", () => stopTTS(true));
     document.getElementById("btn-audio-prev")?.addEventListener("click", () => {
-      if (state.tts.playing && state.tts.paraIndex > 0) {
-        window.speechSynthesis.cancel();
+      if (state.tts.paraIndex > 0) {
         state.tts.paraIndex -= 1;
+        state.tts.playing = true;
+        state.tts.paused = false;
         speakCurrentParagraph();
       }
     });
     document.getElementById("btn-audio-next")?.addEventListener("click", () => {
-      if (state.tts.playing) {
-        window.speechSynthesis.cancel();
+      const cap = DATA.capitulos.find((c) => c.index === state.currentChapterIdx);
+      if (cap && state.tts.paraIndex + 1 < cap.parrafos.length) {
         state.tts.paraIndex += 1;
+        state.tts.playing = true;
+        state.tts.paused = false;
         speakCurrentParagraph();
       }
     });
     document.getElementById("tts-rate-select")?.addEventListener("change", (e) => {
       state.tts.rate = Number(e.target.value || 1.0);
-      if (state.tts.playing && !state.tts.paused) {
+      const mp3El = document.getElementById("native-mp3-player");
+      if (mp3El) mp3El.playbackRate = state.tts.rate;
+      if (state.tts.playing && !state.tts.paused && !state.tts.mp3SyncActive && "speechSynthesis" in window && window.speechSynthesis.speaking) {
         window.speechSynthesis.cancel();
         speakCurrentParagraph();
       }
     });
 
-    // MP3 Selector
+    // Sincronizar selectores de motor de voz ElevenLabs (barra y burbuja)
+    const elModeSel = document.getElementById("el-mode-select");
+    const dockEngineSel = document.getElementById("tts-engine-select");
+    const syncEngineChoice = (val) => {
+      state.tts.engine = val || "elevenlabs_hybrid";
+      if (elModeSel) elModeSel.value = state.tts.engine;
+      if (dockEngineSel) dockEngineSel.value = state.tts.engine;
+      saveElevenLabsConfig();
+    };
+    if (elModeSel) elModeSel.value = state.tts.engine;
+    if (dockEngineSel) dockEngineSel.value = state.tts.engine;
+    elModeSel?.addEventListener("change", (e) => syncEngineChoice(e.target.value));
+    dockEngineSel?.addEventListener("change", (e) => syncEngineChoice(e.target.value));
+
+    // Campos de Voice ID, API Key, Estabilidad y Similitud
+    const voiceInput = document.getElementById("el-voice-id-input");
+    const apiKeyInput = document.getElementById("el-api-key-input");
+    const stabInput = document.getElementById("el-stability-input");
+    const simInput = document.getElementById("el-similarity-input");
+    if (voiceInput) voiceInput.value = state.tts.voiceId || "J1MJX4cMJWohOm67gEFi";
+    if (apiKeyInput) apiKeyInput.value = state.tts.apiKey || "";
+    if (stabInput) stabInput.value = String(state.tts.stability ?? 0.5);
+    if (simInput) simInput.value = String(state.tts.similarityBoost ?? 0.8);
+
+    voiceInput?.addEventListener("input", (e) => {
+      state.tts.voiceId = e.target.value.trim() || "J1MJX4cMJWohOm67gEFi";
+      const badge = document.getElementById("el-server-badge");
+      if (badge) badge.textContent = `🎙️ Voz: ${state.tts.voiceId}`;
+      saveElevenLabsConfig();
+    });
+    apiKeyInput?.addEventListener("input", (e) => {
+      state.tts.apiKey = e.target.value.trim();
+      saveElevenLabsConfig();
+    });
+    stabInput?.addEventListener("change", (e) => {
+      state.tts.stability = Number(e.target.value || 0.5);
+      saveElevenLabsConfig();
+    });
+    simInput?.addEventListener("change", (e) => {
+      state.tts.similarityBoost = Number(e.target.value || 0.8);
+      saveElevenLabsConfig();
+    });
+
+    // Abrir / cerrar el panel de configuración y dictado de ElevenLabs
+    const toggleElDrawer = () => {
+      switchView("reader");
+      const drawer = document.getElementById("elevenlabs-studio-drawer");
+      if (!drawer) return;
+      const isHidden = drawer.style.display === "none";
+      drawer.style.display = isHidden ? "block" : "none";
+      if (isHidden) {
+        checkLocalElevenLabsServer();
+        const cap = DATA.capitulos.find((c) => c.index === state.currentChapterIdx);
+        const para = cap?.parrafos?.[state.tts.paraIndex] || cap?.parrafos?.[0];
+        const customBox = document.getElementById("el-custom-dictation-text");
+        if (customBox && !customBox.value && para) customBox.value = para.texto;
+      }
+    };
+    document.getElementById("btn-toggle-elevenlabs-studio")?.addEventListener("click", toggleElDrawer);
+    document.getElementById("btn-dock-elevenlabs-cfg")?.addEventListener("click", toggleElDrawer);
+
+    // Botón para consultar todas las voces de tu cuenta ElevenLabs
+    document.getElementById("btn-el-load-voices")?.addEventListener("click", async () => {
+      const wrap = document.getElementById("el-voices-dropdown-wrap");
+      const sel = document.getElementById("el-voices-list-select");
+      if (!wrap || !sel) return;
+      try {
+        let voices = [];
+        // 1. Intentar desde servidor local
+        try {
+          const rLocal = await fetch("http://127.0.0.1:8765/api/voices");
+          if (rLocal.ok) {
+            const dLocal = await rLocal.json();
+            voices = dLocal.voices || [];
+          }
+        } catch (err) {
+          // ignore
+        }
+        // 2. Si no hubo voces locales y hay API Key, consultar API de ElevenLabs
+        if (!voices.length && state.tts.apiKey) {
+          const rApi = await fetch("https://api.elevenlabs.io/v1/voices", {
+            headers: { "xi-api-key": state.tts.apiKey },
+          });
+          if (rApi.ok) {
+            const dApi = await rApi.json();
+            voices = dApi.voices || [];
+          }
+        }
+        if (!voices.length) {
+          alert("Inicia 'python tools/elevenlabs_dictado_server.py' o ingresa tu API Key de ElevenLabs para listar las voces de tu cuenta. Tu Voice ID 'J1MJX4cMJWohOm67gEFi' ya está activo por defecto.");
+          return;
+        }
+        wrap.style.display = "block";
+        sel.innerHTML = voices
+          .filter((v) => v.voice_id)
+          .map(
+            (v) =>
+              `<option value="${v.voice_id}" ${v.voice_id === state.tts.voiceId ? "selected" : ""}>🎙️ ${v.name} (${v.category || "voz"} · ${v.voice_id})</option>`
+          )
+          .join("");
+      } catch (e) {
+        alert("No se pudieron cargar las voces: " + e.message);
+      }
+    });
+
+    document.getElementById("el-voices-list-select")?.addEventListener("change", (e) => {
+      const vId = e.target.value;
+      if (!vId) return;
+      state.tts.voiceId = vId;
+      if (voiceInput) voiceInput.value = vId;
+      const badge = document.getElementById("el-server-badge");
+      if (badge) badge.textContent = `🎙️ Voz: ${vId}`;
+      saveElevenLabsConfig();
+    });
+
+    // Caja de Dictado Personalizado con tu Voz de ElevenLabs
+    document.getElementById("btn-el-load-current-para")?.addEventListener("click", () => {
+      const cap = DATA.capitulos.find((c) => c.index === state.currentChapterIdx);
+      const para = cap?.parrafos?.find((p) => p.numero === state.currentParagraphNum) || cap?.parrafos?.[0];
+      const customBox = document.getElementById("el-custom-dictation-text");
+      if (customBox && para) customBox.value = para.texto;
+    });
+
+    document.getElementById("btn-el-speak-custom")?.addEventListener("click", async () => {
+      const customBox = document.getElementById("el-custom-dictation-text");
+      const previewEl = document.getElementById("el-dictation-live-preview");
+      const dlBtn = document.getElementById("btn-el-download-mp3");
+      const mp3Player = document.getElementById("native-mp3-player");
+      const text = (customBox?.value || "").trim();
+      if (!text) {
+        alert("Escribe o trae un párrafo del libro para dictarlo con tu voz de ElevenLabs.");
+        return;
+      }
+      setAudioDockOpen(true);
+      stopTTS(false);
+      if (previewEl) {
+        previewEl.style.display = "block";
+        previewEl.textContent = `⏳ Generando audio con tu voz ElevenLabs (${state.tts.voiceId})...`;
+      }
+      try {
+        const blobUrl = await requestElevenLabsAudioBlob(text, "dictado_manual");
+        state.tts.lastCustomBlobUrl = blobUrl;
+        if (dlBtn) {
+          dlBtn.style.display = "inline-flex";
+          dlBtn.onclick = () => {
+            const a = document.createElement("a");
+            a.href = blobUrl;
+            a.download = `dictado_proyecto_proton_${Date.now()}.mp3`;
+            a.click();
+          };
+        }
+        if (mp3Player) {
+          mp3Player.style.display = "inline-block";
+          mp3Player.src = blobUrl;
+          mp3Player.playbackRate = state.tts.rate || 1.0;
+          const tokens = text.split(/(\s+)/);
+          const wordIdxs = [];
+          tokens.forEach((t, idx) => {
+            if (t.trim().length > 0) wordIdxs.push(idx);
+          });
+          mp3Player.ontimeupdate = () => {
+            if (!previewEl || !mp3Player.duration || !isFinite(mp3Player.duration)) return;
+            const prog = mp3Player.currentTime / mp3Player.duration;
+            const wOrd = Math.min(wordIdxs.length - 1, Math.max(0, Math.floor(prog * wordIdxs.length)));
+            const activeIdx = wordIdxs[wOrd];
+            previewEl.innerHTML = tokens
+              .map((tok, idx) =>
+                idx === activeIdx
+                  ? `<mark class="dictation-word-active">${escapeHtml(tok)}</mark>`
+                  : idx < activeIdx && tok.trim().length > 0
+                  ? `<span class="dictation-word-spoken">${escapeHtml(tok)}</span>`
+                  : escapeHtml(tok)
+              )
+              .join("");
+          };
+          await mp3Player.play();
+        }
+      } catch (err) {
+        if (previewEl) {
+          previewEl.textContent = "⚠️ Inicia 'python tools/elevenlabs_dictado_server.py' (usa tu .env local) o pega tu API Key arriba para dictar texto nuevo con tu voz de ElevenLabs.";
+        }
+      }
+    });
+
+    // MP3 Selector y Sincronizador Read-Along de Párrafos en Tiempo Real
     const mp3Select = document.getElementById("mp3-track-select");
     const mp3Player = document.getElementById("native-mp3-player");
     if (mp3Select && mp3Player) {
@@ -1237,12 +1828,87 @@
         if (!src) {
           mp3Player.pause();
           mp3Player.style.display = "none";
+          state.tts.mp3SyncActive = false;
           return;
         }
-        stopTTS();
+        stopTTS(false);
+        const cap = DATA.capitulos.find((c) => c.index === state.currentChapterIdx);
+        const chunks = state.tts.mp3ChunkRanges || [];
+        const cIdx = chunks.findIndex((c) => c.trackUrl === src);
+        state.tts.mp3SyncActive = true;
+        state.tts.playing = true;
+        state.tts.paused = false;
+        state.tts.mp3PartIndex = cIdx >= 0 ? cIdx : 0;
+        mp3Player.setAttribute("data-loaded-track", src);
         mp3Player.src = src;
+        mp3Player.playbackRate = state.tts.rate || 1.0;
         mp3Player.style.display = "inline-block";
         mp3Player.play().catch(() => {});
+        if (cap) {
+          const statusText = document.getElementById("audio-now-playing");
+          if (statusText) {
+            statusText.textContent = `🎙️ Mi Voz ElevenLabs · ${cap.titulo} (${src.split("/").pop()})`;
+          }
+        }
+        updateAudioButtonsUI();
+      });
+
+      // A medida que avanza el MP3 del capítulo con tu voz de ElevenLabs, resalta el párrafo y la palabra actual
+      mp3Player.addEventListener("timeupdate", () => {
+        if (!state.tts.mp3SyncActive || mp3Player.paused || !mp3Player.duration || !isFinite(mp3Player.duration)) {
+          return;
+        }
+        const cap = DATA.capitulos.find((c) => c.index === state.currentChapterIdx);
+        if (!cap) return;
+        const chunks = state.tts.mp3ChunkRanges || [];
+        const chunk = chunks[state.tts.mp3PartIndex] || chunks[0];
+        if (!chunk || !chunk.paras || !chunk.paras.length) return;
+
+        const ratio = Math.max(0, Math.min(0.999, mp3Player.currentTime / mp3Player.duration));
+        const currentChar = chunk.startChar + ratio * (chunk.endChar - chunk.startChar);
+        const activeSpan =
+          chunk.paras.find((ps) => currentChar >= ps.startChar && currentChar <= ps.endChar) ||
+          chunk.paras[chunk.paras.length - 1];
+
+        if (activeSpan) {
+          if (state.tts.paraIndex !== activeSpan.paraIndex) {
+            restoreAllParagraphsPlainText();
+            state.tts.paraIndex = activeSpan.paraIndex;
+            highlightActiveParagraph(activeSpan.paraId, true);
+            saveProgress(cap.index, activeSpan.paraNum, cap.paragraph_count);
+            const statusText = document.getElementById("audio-now-playing");
+            if (statusText) {
+              statusText.textContent = `🎙️ Mi Voz ElevenLabs · ${cap.titulo} · Párrafo ${activeSpan.paraNum}/${cap.paragraph_count}`;
+            }
+          }
+          const paraProgress = Math.max(
+            0,
+            Math.min(1, (currentChar - activeSpan.startChar) / Math.max(1, activeSpan.len))
+          );
+          renderKaraokeWordsInParagraph(activeSpan.paraId, paraProgress);
+        }
+      });
+
+      // Al terminar una parte (ej. parte01.mp3), pasa automáticamente a la siguiente (parte02.mp3)
+      mp3Player.addEventListener("ended", () => {
+        if (!state.tts.mp3SyncActive) return;
+        const cap = DATA.capitulos.find((c) => c.index === state.currentChapterIdx);
+        const chunks = state.tts.mp3ChunkRanges || [];
+        if (state.tts.mp3PartIndex + 1 < chunks.length) {
+          state.tts.mp3PartIndex += 1;
+          const nextChunk = chunks[state.tts.mp3PartIndex];
+          if (mp3Select) mp3Select.value = nextChunk.trackUrl;
+          mp3Player.setAttribute("data-loaded-track", nextChunk.trackUrl);
+          mp3Player.src = nextChunk.trackUrl;
+          mp3Player.playbackRate = state.tts.rate || 1.0;
+          mp3Player.play().catch(() => {});
+          if (cap && nextChunk.paras.length) {
+            state.tts.paraIndex = nextChunk.paras[0].paraIndex;
+            highlightActiveParagraph(nextChunk.paras[0].paraId, true);
+          }
+        } else {
+          stopTTS(true);
+        }
       });
     }
 
@@ -1301,6 +1967,7 @@
     renderCharacterExplorer();
     renderGemsAndLore();
     initEventListeners();
+    checkLocalElevenLabsServer();
     if (window.location.hash === "#studio") {
       switchView("studio");
     } else if (window.location.hash === "#game") {

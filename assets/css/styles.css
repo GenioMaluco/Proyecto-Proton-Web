@@ -1985,3 +1985,78 @@ button:disabled { opacity: 0.4; cursor: not-allowed; transform: none !important;
     padding: 0.6rem 0.75rem;
   }
 }
+
+/* ==========================================================================
+   LECTOR DE DICTADO CON MI VOZ DE ELEVENLABS (READ-ALONG Y KARAOKE PALABRA A PALABRA)
+   ========================================================================== */
+.elevenlabs-drawer {
+  margin: 0.85rem 0 1.25rem;
+  padding: 1rem 1.2rem;
+  border-radius: 14px;
+  background: linear-gradient(145deg, rgba(8, 24, 34, 0.96), rgba(5, 15, 24, 0.98));
+  border: 1px solid rgba(0, 212, 255, 0.38);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55);
+}
+
+.elevenlabs-drawer-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 0.8rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.85rem;
+  padding-bottom: 0.65rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.elevenlabs-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(215px, 1fr));
+  gap: 0.75rem;
+}
+
+.elevenlabs-dictation-box {
+  margin-top: 0.9rem;
+  padding: 0.8rem 0.95rem;
+  border-radius: 11px;
+  background: rgba(4, 12, 20, 0.78);
+  border: 1px solid rgba(62, 232, 216, 0.22);
+}
+
+.elevenlabs-textarea {
+  width: 100%;
+  border-radius: 9px;
+  border: 1px solid rgba(0, 212, 255, 0.3);
+  background: rgba(7, 18, 28, 0.92);
+  color: var(--text-primary);
+  font-family: var(--font-body);
+  font-size: 0.9rem;
+  line-height: 1.45;
+  padding: 0.6rem 0.75rem;
+  resize: vertical;
+}
+
+.elevenlabs-karaoke-preview {
+  margin-top: 0.6rem;
+  padding: 0.65rem 0.8rem;
+  border-radius: 8px;
+  background: rgba(10, 28, 40, 0.9);
+  border-left: 3px solid var(--accent-gold);
+  font-size: 0.94rem;
+  line-height: 1.55;
+  color: var(--text-primary);
+}
+
+mark.dictation-word-active {
+  background: linear-gradient(135deg, #fde047, #38bdf8);
+  color: #041019;
+  font-weight: 700;
+  padding: 0.06rem 0.28rem;
+  border-radius: 5px;
+  box-shadow: 0 0 10px rgba(56, 189, 248, 0.55);
+}
+
+span.dictation-word-spoken {
+  color: #7dd3fc;
+  transition: color 0.12s ease;
+}

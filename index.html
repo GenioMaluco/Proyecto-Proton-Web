@@ -167,6 +167,12 @@
             </div>
 
             <div class="toolbar-group">
+              <button type="button" id="btn-play-elevenlabs-chapter" class="toolbar-btn active" title="Iniciar dictado sincronizado del capítulo con tu voz de ElevenLabs">
+                🎙️ Escuchar con Mi Voz (ElevenLabs)
+              </button>
+              <button type="button" id="btn-toggle-elevenlabs-studio" class="toolbar-btn" title="Configurar Voice ID, API Key y Dictado de ElevenLabs">
+                ⚙️ Configurar Voz ElevenLabs
+              </button>
               <button type="button" id="btn-toggle-bookmarks" class="toolbar-btn">
                 🔖 Marcadores (<span id="bookmarks-count-badge">0</span>)
               </button>
@@ -176,6 +182,74 @@
               Progreso: 0% · Párrafo #1
             </div>
           </div>
+
+          <!-- Panel Desplegable: Estudio de Dictado y Narración con Mi Voz de ElevenLabs -->
+          <section id="elevenlabs-studio-drawer" class="elevenlabs-drawer" style="display:none;" aria-label="Configuración y Dictado con Mi Voz de ElevenLabs">
+            <div class="elevenlabs-drawer-header">
+              <div>
+                <strong style="color:var(--accent-gold);font-size:0.98rem;">🎙️ Lector de Dictado con Mi Voz de ElevenLabs (Read-Along Sincronizado)</strong>
+                <p style="font-size:0.8rem;color:var(--text-secondary);margin:0.2rem 0 0;">
+                  Escucha todo lo escrito en <em>Proyecto Protón</em> con tu voz clonada de ElevenLabs (<code>J1MJX4cMJWohOm67gEFi</code> · <code>eleven_multilingual_v2</code>). Reproduce automáticamente tus pistas MP3 generadas en <code>proyecto_proton/outputs/MiAudiolibro/</code> resaltando cada párrafo y palabra en tiempo real, o genera el dictado en vivo párrafo por párrafo.
+                </p>
+              </div>
+              <span id="el-server-badge" class="era-pill">🎙️ Voz: J1MJX4cMJWohOm67gEFi</span>
+            </div>
+
+            <div class="elevenlabs-grid">
+              <label class="studio-field">
+                <span>🎛️ Modo de Lectura / Dictado</span>
+                <select id="el-mode-select" class="studio-select">
+                  <option value="elevenlabs_hybrid" selected>🎙️ Mi Voz ElevenLabs (MP3 del Capítulo + API en Vivo)</option>
+                  <option value="elevenlabs_live">⚡ Mi Voz ElevenLabs (Dictado Párrafo por Párrafo en Vivo)</option>
+                  <option value="browser_tts">🗣️ Voz del Navegador (Web Speech Offline)</option>
+                </select>
+              </label>
+
+              <label class="studio-field">
+                <span>🗣️ Tu Voice ID de ElevenLabs</span>
+                <div style="display:flex;gap:0.4rem;">
+                  <input type="text" id="el-voice-id-input" class="studio-select" value="J1MJX4cMJWohOm67gEFi" placeholder="Ej. J1MJX4cMJWohOm67gEFi" />
+                  <button type="button" id="btn-el-load-voices" class="toolbar-btn" title="Consultar todas tus voces en ElevenLabs">🔄 Voces</button>
+                </div>
+              </label>
+
+              <label class="studio-field">
+                <span>🔑 ElevenLabs API Key (Opcional si usas .env local)</span>
+                <input type="password" id="el-api-key-input" class="studio-select" placeholder="Usa .env local (127.0.0.1:8765) o pega tu xi-api-key..." autocomplete="off" />
+              </label>
+
+              <label class="studio-field">
+                <span>🎚️ Estabilidad / Similitud de tu Voz</span>
+                <div style="display:flex;gap:0.5rem;align-items:center;">
+                  <span style="font-size:0.72rem;color:var(--text-muted);">Estab:</span>
+                  <input type="number" id="el-stability-input" class="studio-select" min="0" max="1" step="0.05" value="0.50" style="width:70px;" />
+                  <span style="font-size:0.72rem;color:var(--text-muted);">Simil:</span>
+                  <input type="number" id="el-similarity-input" class="studio-select" min="0" max="1" step="0.05" value="0.80" style="width:70px;" />
+                </div>
+              </label>
+            </div>
+
+            <div id="el-voices-dropdown-wrap" style="display:none;margin-top:0.55rem;">
+              <label class="studio-field">
+                <span>📋 Seleccionar entre las voces de tu cuenta ElevenLabs:</span>
+                <select id="el-voices-list-select" class="studio-select"></select>
+              </label>
+            </div>
+
+            <!-- Caja de Dictado Directo para probar o dictar cualquier fragmento con tu voz -->
+            <div class="elevenlabs-dictation-box">
+              <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.5rem;margin-bottom:0.4rem;">
+                <strong style="font-size:0.84rem;color:var(--accent-cyan);">✍️ Dictado en Vivo de Párrafo o Texto Personalizado con Tu Voz</strong>
+                <div style="display:flex;gap:0.45rem;flex-wrap:wrap;">
+                  <button type="button" id="btn-el-load-current-para" class="toolbar-btn">📋 Traer párrafo actual del libro</button>
+                  <button type="button" id="btn-el-speak-custom" class="btn-primary" style="padding:0.35rem 0.85rem;font-size:0.78rem;">▶️ Dictar con Mi Voz ElevenLabs</button>
+                  <button type="button" id="btn-el-download-mp3" class="btn-secondary" style="padding:0.35rem 0.85rem;font-size:0.78rem;display:none;">💾 Descargar MP3</button>
+                </div>
+              </div>
+              <textarea id="el-custom-dictation-text" rows="3" class="elevenlabs-textarea" placeholder="Selecciona '🎙️ Escuchar mi voz' en cualquier párrafo del libro o escribe aquí cualquier texto de Proyecto Protón para escucharlo con tu voz de ElevenLabs..."></textarea>
+              <div id="el-dictation-live-preview" class="elevenlabs-karaoke-preview" style="display:none;"></div>
+            </div>
+          </section>
 
           <header id="reader-chapter-header" class="chapter-header-banner"></header>
 
@@ -374,9 +448,15 @@
 
       <div class="audio-controls">
         <button type="button" id="btn-audio-prev" class="audio-btn" title="Párrafo anterior">⏮️</button>
-        <button type="button" id="btn-audio-play" class="audio-btn primary" title="Reproducir / Pausar narración Read-Along">▶ Narrar</button>
+        <button type="button" id="btn-audio-play" class="audio-btn primary" title="Reproducir / Pausar dictado con tu voz de ElevenLabs">▶ Narrar Mi Voz</button>
         <button type="button" id="btn-audio-next" class="audio-btn" title="Siguiente párrafo">⏭️</button>
         <button type="button" id="btn-audio-stop" class="audio-btn" title="Detener narración">⏹️</button>
+
+        <select id="tts-engine-select" class="audio-select" aria-label="Seleccionar motor de voz">
+          <option value="elevenlabs_hybrid" selected>🎙️ Mi Voz ElevenLabs (MP3 + API)</option>
+          <option value="elevenlabs_live">⚡ ElevenLabs Párrafo a Párrafo</option>
+          <option value="browser_tts">🗣️ Voz Navegador</option>
+        </select>
 
         <select id="tts-rate-select" class="audio-select" aria-label="Velocidad de narración">
           <option value="0.85">0.85x</option>
@@ -388,6 +468,7 @@
         <select id="mp3-track-select" class="audio-select" aria-label="Pistas MP3 ElevenLabs generadas">
           <option value="">🎵 Pistas MP3 ElevenLabs...</option>
         </select>
+        <button type="button" id="btn-dock-elevenlabs-cfg" class="audio-btn" title="Abrir configuración de Mi Voz ElevenLabs">⚙️ Voz</button>
         <audio id="native-mp3-player" controls style="height:30px;max-width:190px;display:none;"></audio>
       </div>
     </div>
