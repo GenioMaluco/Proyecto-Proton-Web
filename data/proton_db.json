@@ -2142,7 +2142,10 @@
       "audios": [
         "proyecto_proton/outputs/MiAudiolibro/capitulo_3/proyecto_proton_Capitulo_3.mp3",
         "proyecto_proton/outputs/MiAudiolibro/capitulo_3/proyecto_proton_Capitulo_3_parte01.mp3",
-        "proyecto_proton/outputs/MiAudiolibro/capitulo_3/proyecto_proton_Capitulo_3_parte02.mp3"
+        "proyecto_proton/outputs/MiAudiolibro/capitulo_3/proyecto_proton_Capitulo_3_parte02.mp3",
+        "proyecto_proton/outputs/MiAudiolibro/capitulo_3/proyecto_proton_Capitulo_3_parte03.mp3",
+        "proyecto_proton/outputs/MiAudiolibro/capitulo_3/proyecto_proton_Capitulo_3_parte04.mp3",
+        "proyecto_proton/outputs/MiAudiolibro/capitulo_3/proyecto_proton_Capitulo_3_parte05.mp3"
       ],
       "parrafos": [
         {
@@ -2827,11 +2830,18 @@
         "gema_roja"
       ],
       "ilustracion": "Proyecto-Proton/src/2. Aventura en el vórtice temporal.png",
-      "audio_folder": null,
+      "audio_folder": "proyecto_proton/outputs/MiAudiolibro/capitulo_4",
       "word_count": 3160,
       "reading_time_min": 16,
       "paragraph_count": 158,
-      "audios": [],
+      "audios": [
+        "proyecto_proton/outputs/MiAudiolibro/capitulo_4/proyecto_proton_Capitulo_4.mp3",
+        "proyecto_proton/outputs/MiAudiolibro/capitulo_4/proyecto_proton_Capitulo_4_parte01.mp3",
+        "proyecto_proton/outputs/MiAudiolibro/capitulo_4/proyecto_proton_Capitulo_4_parte02.mp3",
+        "proyecto_proton/outputs/MiAudiolibro/capitulo_4/proyecto_proton_Capitulo_4_parte03.mp3",
+        "proyecto_proton/outputs/MiAudiolibro/capitulo_4/proyecto_proton_Capitulo_4_parte04.mp3",
+        "proyecto_proton/outputs/MiAudiolibro/capitulo_4/proyecto_proton_Capitulo_4_parte05.mp3"
+      ],
       "parrafos": [
         {
           "id": "cap-4-p-1",
@@ -3807,11 +3817,17 @@
         "gema_roja"
       ],
       "ilustracion": "Proyecto-Proton/Personajes/Jawa-Pipo.jpg",
-      "audio_folder": null,
+      "audio_folder": "proyecto_proton/outputs/MiAudiolibro/capitulo_5",
       "word_count": 2580,
       "reading_time_min": 13,
       "paragraph_count": 149,
-      "audios": [],
+      "audios": [
+        "proyecto_proton/outputs/MiAudiolibro/capitulo_5/proyecto_proton_Capitulo_5.mp3",
+        "proyecto_proton/outputs/MiAudiolibro/capitulo_5/proyecto_proton_Capitulo_5_parte01.mp3",
+        "proyecto_proton/outputs/MiAudiolibro/capitulo_5/proyecto_proton_Capitulo_5_parte02.mp3",
+        "proyecto_proton/outputs/MiAudiolibro/capitulo_5/proyecto_proton_Capitulo_5_parte03.mp3",
+        "proyecto_proton/outputs/MiAudiolibro/capitulo_5/proyecto_proton_Capitulo_5_parte04.mp3"
+      ],
       "parrafos": [
         {
           "id": "cap-5-p-1",
@@ -4745,11 +4761,16 @@
         "gema_azul"
       ],
       "ilustracion": "Proyecto-Proton/src/2. Aventura en el vórtice temporal.png",
-      "audio_folder": null,
+      "audio_folder": "proyecto_proton/outputs/MiAudiolibro/capitulo_6",
       "word_count": 1875,
       "reading_time_min": 9,
       "paragraph_count": 96,
-      "audios": [],
+      "audios": [
+        "proyecto_proton/outputs/MiAudiolibro/capitulo_6/proyecto_proton_Capitulo_6.mp3",
+        "proyecto_proton/outputs/MiAudiolibro/capitulo_6/proyecto_proton_Capitulo_6_parte01.mp3",
+        "proyecto_proton/outputs/MiAudiolibro/capitulo_6/proyecto_proton_Capitulo_6_parte02.mp3",
+        "proyecto_proton/outputs/MiAudiolibro/capitulo_6/proyecto_proton_Capitulo_6_parte03.mp3"
+      ],
       "parrafos": [
         {
           "id": "cap-6-p-1",
@@ -5365,11 +5386,25 @@
         "gema_indigo"
       ],
       "ilustracion": "Proyecto-Proton/src/2. Aventura en el vórtice temporal.png",
-      "audio_folder": null,
+      "audio_folder": "proyecto_proton/outputs/MiAudiolibro/capitulo_7",
       "word_count": 8025,
       "reading_time_min": 40,
       "paragraph_count": 270,
-      "audios": [],
+      "audios": [
+        "proyecto_proton/outputs/MiAudiolibro/capitulo_7/proyecto_proton_Capitulo_7.mp3",
+        "proyecto_proton/outputs/MiAudiolibro/capitulo_7/proyecto_proton_Capitulo_7_parte01.mp3",
+        "proyecto_proton/outputs/MiAudiolibro/capitulo_7/proyecto_proton_Capitulo_7_parte02.mp3",
+        "proyecto_proton/outputs/MiAudiolibro/capitulo_7/proyecto_proton_Capitulo_7_parte03.mp3",
+        "proyecto_proton/outputs/MiAudiolibro/capitulo_7/proyecto_proton_Capitulo_7_parte04.mp3",
+        "proyecto_proton/outputs/MiAudiolibro/capitulo_7/proyecto_proton_Capitulo_7_parte05.mp3",
+        "proyecto_proton/outputs/MiAudiolibro/capitulo_7/proyecto_proton_Capitulo_7_parte06.mp3",
+        "proyecto_proton/outputs/MiAudiolibro/capitulo_7/proyecto_proton_Capitulo_7_parte07.mp3",
+        "proyecto_proton/outputs/MiAudiolibro/capitulo_7/proyecto_proton_Capitulo_7_parte08.mp3",
+        "proyecto_proton/outputs/MiAudiolibro/capitulo_7/proyecto_proton_Capitulo_7_parte09.mp3",
+        "proyecto_proton/outputs/MiAudiolibro/capitulo_7/proyecto_proton_Capitulo_7_parte10.mp3",
+        "proyecto_proton/outputs/MiAudiolibro/capitulo_7/proyecto_proton_Capitulo_7_parte11.mp3",
+        "proyecto_proton/outputs/MiAudiolibro/capitulo_7/proyecto_proton_Capitulo_7_parte12.mp3"
+      ],
       "parrafos": [
         {
           "id": "cap-7-p-1",
@@ -7026,11 +7061,24 @@
         "gema_azul"
       ],
       "ilustracion": "Proyecto-Proton/Personajes/Jawa-Pipo.jpg",
-      "audio_folder": null,
+      "audio_folder": "proyecto_proton/outputs/MiAudiolibro/capitulo_8",
       "word_count": 6895,
       "reading_time_min": 34,
       "paragraph_count": 158,
-      "audios": [],
+      "audios": [
+        "proyecto_proton/outputs/MiAudiolibro/capitulo_8/proyecto_proton_Capitulo_8.mp3",
+        "proyecto_proton/outputs/MiAudiolibro/capitulo_8/proyecto_proton_Capitulo_8_parte01.mp3",
+        "proyecto_proton/outputs/MiAudiolibro/capitulo_8/proyecto_proton_Capitulo_8_parte02.mp3",
+        "proyecto_proton/outputs/MiAudiolibro/capitulo_8/proyecto_proton_Capitulo_8_parte03.mp3",
+        "proyecto_proton/outputs/MiAudiolibro/capitulo_8/proyecto_proton_Capitulo_8_parte04.mp3",
+        "proyecto_proton/outputs/MiAudiolibro/capitulo_8/proyecto_proton_Capitulo_8_parte05.mp3",
+        "proyecto_proton/outputs/MiAudiolibro/capitulo_8/proyecto_proton_Capitulo_8_parte06.mp3",
+        "proyecto_proton/outputs/MiAudiolibro/capitulo_8/proyecto_proton_Capitulo_8_parte07.mp3",
+        "proyecto_proton/outputs/MiAudiolibro/capitulo_8/proyecto_proton_Capitulo_8_parte08.mp3",
+        "proyecto_proton/outputs/MiAudiolibro/capitulo_8/proyecto_proton_Capitulo_8_parte09.mp3",
+        "proyecto_proton/outputs/MiAudiolibro/capitulo_8/proyecto_proton_Capitulo_8_parte10.mp3",
+        "proyecto_proton/outputs/MiAudiolibro/capitulo_8/proyecto_proton_Capitulo_8_parte11.mp3"
+      ],
       "parrafos": [
         {
           "id": "cap-8-p-1",
@@ -8019,11 +8067,17 @@
         "gema_indigo"
       ],
       "ilustracion": "Proyecto-Proton/src/1. Don Paco y Francisco en el hospital.png",
-      "audio_folder": null,
+      "audio_folder": "proyecto_proton/outputs/MiAudiolibro/capitulo_9",
       "word_count": 2594,
       "reading_time_min": 13,
       "paragraph_count": 102,
-      "audios": [],
+      "audios": [
+        "proyecto_proton/outputs/MiAudiolibro/capitulo_9/proyecto_proton_Capitulo_9.mp3",
+        "proyecto_proton/outputs/MiAudiolibro/capitulo_9/proyecto_proton_Capitulo_9_parte01.mp3",
+        "proyecto_proton/outputs/MiAudiolibro/capitulo_9/proyecto_proton_Capitulo_9_parte02.mp3",
+        "proyecto_proton/outputs/MiAudiolibro/capitulo_9/proyecto_proton_Capitulo_9_parte03.mp3",
+        "proyecto_proton/outputs/MiAudiolibro/capitulo_9/proyecto_proton_Capitulo_9_parte04.mp3"
+      ],
       "parrafos": [
         {
           "id": "cap-9-p-1",
@@ -8671,11 +8725,17 @@
         "gema_indigo"
       ],
       "ilustracion": "Proyecto-Proton/src/2. Aventura en el vórtice temporal.png",
-      "audio_folder": null,
+      "audio_folder": "proyecto_proton/outputs/MiAudiolibro/capitulo_10",
       "word_count": 2203,
       "reading_time_min": 11,
       "paragraph_count": 55,
-      "audios": [],
+      "audios": [
+        "proyecto_proton/outputs/MiAudiolibro/capitulo_10/proyecto_proton_Capitulo_10.mp3",
+        "proyecto_proton/outputs/MiAudiolibro/capitulo_10/proyecto_proton_Capitulo_10_parte01.mp3",
+        "proyecto_proton/outputs/MiAudiolibro/capitulo_10/proyecto_proton_Capitulo_10_parte02.mp3",
+        "proyecto_proton/outputs/MiAudiolibro/capitulo_10/proyecto_proton_Capitulo_10_parte03.mp3",
+        "proyecto_proton/outputs/MiAudiolibro/capitulo_10/proyecto_proton_Capitulo_10_parte04.mp3"
+      ],
       "parrafos": [
         {
           "id": "cap-10-p-1",

@@ -21,4 +21,5 @@ def _cargar_env_local() -> None:
 
 _cargar_env_local()
 API_KEY = os.getenv("ELEVENLABS_API_KEY", "")
+VOICE_ID = os.getenv("ELEVENLABS_VOICE_ID", "J1MJX4cMJWohOm67gEFi").strip()
 CLIENT = ElevenLabs(api_key=API_KEY) if ElevenLabs and API_KEY else None

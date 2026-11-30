@@ -1,43 +1,43 @@
 extends CanvasLayer
 class_name StoryCutscene
 ## Gestor de escenas de historia (Cutscenes) usando las ilustraciones oficiales
-## de la página web (assets/img/capitulos/cap_00.jpg..cap_10.jpg y retratos).
+## copiadas dentro de res://assets/fondos_capitulos/ y res://assets/retratos_personajes/.
 
 signal cutscene_finished(sequence_id: String)
 
 const SEQUENCES := {
 	"intro": [
 		{
-			"chapter": "Cap. 1 — Una Noche de Tormenta (1995)",
-			"speaker": "Francisco «Cisco» Miranda",
-			"bg": "res://../../assets/img/capitulos/cap_01.jpg",
-			"portrait": "res://../../assets/img/personajes/cisco.jpg",
-			"text": "¡La tormenta eléctrica hizo estallar el reactor del laboratorio de papá! La esfera de piedra del Diquís está abriendo un vórtice..."
+			"chapter": "Cap. 0 — Nacimiento: Hospital Nocturno en Alerta",
+			"speaker": "Don Paco (Protón)",
+			"bg": "res://assets/fondos_capitulos/cap_00.jpg",
+			"portrait": "res://assets/retratos_personajes/don_paco.jpg",
+			"text": "«El rayo de luz nos ha teletransportado al interior del hospital durante la tormenta. Entramos sin armas: debemos abrirnos paso por Urgencias y encontrar nuestro equipo.»"
 		},
 		{
-			"chapter": "Cap. 0 — El Legado de Ámbar",
-			"speaker": "Doctor Miranda (Grabación)",
-			"bg": "res://../../assets/img/capitulos/cap_00.jpg",
-			"portrait": "res://../../assets/img/personajes/doctor_miranda.jpg",
-			"text": "«Cisco, busca los bloques rúnicos [?]: la Semilla de Ámbar activará tu Modo Super Protón y la Gema Azul despertará tu Pulso Cuántico.»"
+			"chapter": "Cap. 0 — El Bebé en el Ala de Maternidad",
+			"speaker": "Francisco «Cisco» Miranda",
+			"bg": "res://assets/fondos_capitulos/cap_00.jpg",
+			"portrait": "res://assets/retratos_personajes/cisco.jpg",
+			"text": "«¡Criaturas nocturnas han invadido los pasillos del hospital! Debemos encontrar el arma en el Armero Médico, resolver el puzzle de la Incubadora para rescatar al bebé y escapar en el vehículo blanco.»"
 		}
 	],
-	"vortex": [
+	"baby_saved": [
 		{
-			"chapter": "Cap. 2 — Un Nuevo Mundo",
-			"speaker": "Droid",
-			"bg": "res://../../assets/img/capitulos/cap_02.jpg",
-			"portrait": "res://../../assets/img/personajes/droid.jpg",
-			"text": "¡Anomalía cruzada! Hemos saltado de 1995 a la selva precolombina del Valle del Diquís. ¡Cuidado con el Guardián del Umbral!"
+			"chapter": "Ala de Maternidad — ¡Bebé Rescatado!",
+			"speaker": "Nawa (Protón 2)",
+			"bg": "res://assets/fondos_capitulos/cap_00.jpg",
+			"portrait": "res://assets/retratos_personajes/nawa.jpg",
+			"text": "«¡Código biomédico desbloqueado! Tenemos al bebé a salvo en nuestros brazos. ¡Rápido, corre hacia la salida donde aguarda el vehículo blanco!»"
 		}
 	],
 	"victory": [
 		{
-			"chapter": "Fin del Nivel 1-1 — Rumbo al Nivel 1-2",
-			"speaker": "Protón (Don Paco)",
-			"bg": "res://../../assets/img/capitulos/cap_10.jpg",
-			"portrait": "res://../../assets/img/personajes/paco.jpg",
-			"text": "¡Bien hecho, muchacho! Has purificado la primera Esfera del Mundo 1. Aún nos aguardan 8 Mundos y las 8 Gemas del Arcoíris."
+			"chapter": "¡Escape Completado en el Vehículo Blanco!",
+			"speaker": "Don Paco & Cisco",
+			"bg": "res://assets/fondos_capitulos/cap_01.jpg",
+			"portrait": "res://assets/retratos_personajes/cisco.jpg",
+			"text": "«¡Subimos al vehículo blanco con el bebé a salvo y dejamos atrás el hospital en medio de la tormenta! Has superado la Pantalla 1-1 del Mundo 1.»"
 		}
 	]
 }

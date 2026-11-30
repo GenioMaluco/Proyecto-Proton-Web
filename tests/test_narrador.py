@@ -3,6 +3,8 @@ import sqlite3
 import tempfile
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import patch
 
 import biblia_personajes
 import book_builder
@@ -89,6 +91,53 @@ class NarradorDocxTests(unittest.TestCase):
         self.assertEqual(secciones[1]["heading_path"], ["Capitulo 1", "Subtema A"])
         self.assertIn("Texto inicial del capítulo.", secciones[0]["text"])
         self.assertIn("Texto del subtema.", secciones[1]["text"])
+
+    def test_limpia_metadatos_y_formato_markdown_antes_de_narrar(self):
+        import narrador
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            ruta = Path(tmpdir) / "Capitulo.md"
+            ruta.write_text(
+                "# Capítulo 4\n"
+                "| Metadato | Valor |\n"
+                "> **Resumen ejecutivo:** no narrar.\n"
+                "---\n"
+                "## La prueba\n"
+                "Cisco encontró *la gema*.\n",
+                encoding="utf-8",
+            )
+            texto = narrador.leer_markdown_canon(ruta)
+
+        self.assertEqual(texto, "La prueba\n\nCisco encontró la gema.")
+        self.assertNotIn("Resumen ejecutivo", texto)
+
+    def test_regenera_partes_vacias_y_conserva_partes_validas(self):
+        import narrador
+
+        llamadas = []
+
+        class FakeTextToSpeech:
+            def convert(self, **kwargs):
+                llamadas.append(kwargs)
+                return iter([b"mp3"])
+
+        fake_client = SimpleNamespace(text_to_speech=FakeTextToSpeech())
+        with tempfile.TemporaryDirectory() as tmpdir:
+            output = Path(tmpdir)
+            chapter_dir = output / "capitulo_3"
+            chapter_dir.mkdir()
+            vacio = chapter_dir / "libro_Capitulo_3_parte01.mp3"
+            valida = chapter_dir / "libro_Capitulo_3_parte02.mp3"
+            vacio.write_bytes(b"")
+            valida.write_bytes(b"existente")
+
+            with patch.object(narrador, "client", fake_client):
+                narrador.generar_audio_capitulo(output, "libro", 3, "abcdefgh", limite=4)
+
+            self.assertEqual(vacio.read_bytes(), b"mp3")
+            self.assertEqual(valida.read_bytes(), b"existente")
+            self.assertEqual(len(llamadas), 1)
+            self.assertEqual(llamadas[0]["voice_id"], narrador.voice_id)
 
 
 if __name__ == "__main__":

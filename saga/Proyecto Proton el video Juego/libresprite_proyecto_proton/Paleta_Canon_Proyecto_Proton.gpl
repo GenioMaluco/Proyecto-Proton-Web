@@ -1,0 +1,68 @@
+GIMP Palette
+Name: Proyecto Proton Canon (8 Gemas & 20 Personajes)
+Columns: 8
+# Paleta oficial del videojuego Proyecto Proton para LibreSprite
+  0   0   0	Color_0_#000000
+ 15  23  42	Color_1_#0f172a
+ 30  41  59	Color_2_#1e293b
+ 51  65  85	Color_3_#334155
+ 71  85 105	Color_4_#475569
+100 116 139	Color_5_#64748b
+148 163 184	Color_6_#94a3b8
+203 213 225	Color_7_#cbd5e1
+226 232 240	Color_8_#e2e8f0
+241 245 249	Color_9_#f1f5f9
+255 255 255	Color_10_#ffffff
+255 249 232	Color_11_#fff9e8
+243 229 200	Color_12_#f3e5c8
+212 192 154	Color_13_#d4c09a
+163 143 107	Color_14_#a38f6b
+253 230 213	Color_15_#fde6d5
+242 194 167	Color_16_#f2c2a7
+217 155 114	Color_17_#d99b72
+198 134  92	Color_18_#c6865c
+156  94  56	Color_19_#9c5e38
+ 92  52  28	Color_20_#5c341c
+224 242 254	Color_21_#e0f2fe
+125 211 252	Color_22_#7dd3fc
+ 56 189 248	Color_23_#38bdf8
+  2 132 199	Color_24_#0284c7
+  3 105 161	Color_25_#0369a1
+ 29  78 216	Color_26_#1d4ed8
+ 22  56  76	Color_27_#16384c
+209 250 229	Color_28_#d1fae5
+ 52 211 153	Color_29_#34d399
+ 16 185 129	Color_30_#10b981
+  4 120  87	Color_31_#047857
+  6  78  59	Color_32_#064e3b
+254 240 138	Color_33_#fef08a
+253 224  71	Color_34_#fde047
+250 204  21	Color_35_#facc15
+234 179   8	Color_36_#eab308
+217 119   6	Color_37_#d97706
+180  83   9	Color_38_#b45309
+146  64  14	Color_39_#92400e
+120  53  15	Color_40_#78350f
+ 69  26   3	Color_41_#451a03
+254 215 170	Color_42_#fed7aa
+251 146  60	Color_43_#fb923c
+249 115  22	Color_44_#f97316
+234  88  12	Color_45_#ea580c
+154  52  18	Color_46_#9a3412
+254 202 202	Color_47_#fecaca
+248 113 113	Color_48_#f87171
+239  68  68	Color_49_#ef4444
+220  38  38	Color_50_#dc2626
+153  27  27	Color_51_#991b1b
+243 232 255	Color_52_#f3e8ff
+216 180 254	Color_53_#d8b4fe
+192 132 252	Color_54_#c084fc
+168  85 247	Color_55_#a855f7
+126  34 206	Color_56_#7e22ce
+ 76  29 149	Color_57_#4c1d95
+ 30  27  75	Color_58_#1e1b4b
+207 250 254	Color_59_#cffafe
+ 34 211 238	Color_60_#22d3ee
+  6 182 212	Color_61_#06b6d4
+ 14 116 144	Color_62_#0e7490
+ 22  78  99	Color_63_#164e63

@@ -12,7 +12,9 @@ import { pathToFileURL } from "node:url";
 const ROOT = process.cwd();
 const ENTRY_STUDIO = path.resolve(ROOT, "assets/js/proton_studio.js");
 const ENTRY_GAME = path.resolve(ROOT, "assets/js/proton_game_demo.js");
+const ENTRY_GALLERY = path.resolve(ROOT, "saga/Proyecto Proton el video Juego/pixelfx-main/gallery/app.js");
 const OUT_FILE = path.resolve(ROOT, "assets/js/proton_studio_bundle.js");
+const OUT_GALLERY_FILE = path.resolve(ROOT, "saga/Proyecto Proton el video Juego/pixelfx-main/gallery/app.bundle.js");
 
 // Mock document/window so Node can import proton_studio.js at build time to inspect exports
 globalThis.document = {
@@ -57,14 +59,17 @@ function convertSpecListToDestruct(listStr) {
 
 async function buildBundle() {
   const pixelfxSrc = path.resolve(ROOT, "saga/Proyecto Proton el video Juego/pixelfx-main/src");
-  const allFiles = [...walkJs(pixelfxSrc), ENTRY_STUDIO, ENTRY_GAME];
+  const allFiles = [...walkJs(pixelfxSrc), ENTRY_STUDIO, ENTRY_GAME, ENTRY_GALLERY];
 
   const moduleEntries = [];
 
   for (const absFile of allFiles) {
     const id = normId(absFile);
-    const nativeMod = await import(pathToFileURL(absFile).href);
-    const exportNames = Object.keys(nativeMod);
+    let exportNames = [];
+    if (absFile !== ENTRY_GALLERY) {
+      const nativeMod = await import(pathToFileURL(absFile).href);
+      exportNames = Object.keys(nativeMod);
+    }
 
     let code = fs.readFileSync(absFile, "utf8");
 
@@ -164,6 +169,31 @@ ${moduleEntries.join(",\n")}
       bundleSource.length / 1024
     ).toFixed(1)} KB)`
   );
+
+  const galleryBundleSource = `// ============================================================================
+// AUTO-GENERATED BUNDLE: PIXELFX GALLERY (244 SPRITES & ANIMATIONS)
+// Compatible con file:// y servidor web.
+// ============================================================================
+(function () {
+  "use strict";
+  const __modules = {
+${moduleEntries.join(",\n")}
+  };
+  const __cache = {};
+  function __require(id) {
+    if (__cache[id]) return __cache[id];
+    const fn = __modules[id];
+    if (!fn) throw new Error("Módulo no encontrado en bundle: " + id);
+    const exp = {};
+    __cache[id] = exp;
+    fn(exp, __require);
+    return exp;
+  }
+  __require(${JSON.stringify(normId(ENTRY_GALLERY))});
+})();
+`;
+  fs.writeFileSync(OUT_GALLERY_FILE, galleryBundleSource, "utf8");
+  console.log(`Bundle de Galería PixelFX generado en: ${OUT_GALLERY_FILE}`);
 }
 
 buildBundle().catch((err) => {

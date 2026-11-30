@@ -1,25 +1,103 @@
-[gd_scene load_steps=3 format=3 uid="uid://ciscoworld1level1"]
+[gd_scene format=3 uid="uid://8saijbo5gsl1"]
 
-[ext_resource type="Script" path="res://scripts/PlayerCisco.gd" id="1_player"]
-[ext_resource type="Script" path="res://scripts/StoryCutscene.gd" id="2_cutscene"]
+[ext_resource type="Script" uid="uid://b54eecjbe0n6w" path="res://scripts/PlayerCisco.gd" id="1_player"]
+[ext_resource type="Script" uid="uid://m4olxx0vtfb8" path="res://scripts/StoryCutscene.gd" id="2_cutscene"]
+[ext_resource type="Script" uid="uid://dhmcrggfhata6" path="res://scripts/MobEnemy.gd" id="3_mob"]
+[ext_resource type="Texture2D" uid="uid://ce4nlxm84k2ao" path="res://assets/fondos_capitulos/cap_00.jpg" id="4_bg"]
+[ext_resource type="Texture2D" uid="uid://ddad53y10r1k5" path="res://assets/sprites/personajes/cisco_armed.sheet.png" id="5_cisco_sheet"]
+[ext_resource type="Texture2D" uid="uid://dc4y2bw5g53ph" path="res://assets/sprites/objetos_hospital/armero_hospital.png" id="7_armero"]
+[ext_resource type="Texture2D" uid="uid://de71c5w8tk55p" path="res://assets/sprites/objetos_hospital/camilla_medica.png" id="8_camilla"]
+[ext_resource type="Texture2D" uid="uid://ca4tw1rlpgc07" path="res://assets/sprites/objetos_hospital/bloque_medico.png" id="9_bloque"]
+[ext_resource type="Texture2D" uid="uid://cgqarvesmnswp" path="res://assets/sprites/fx/gema_blanca_crystal_shard_preview.png" id="10_gema_blanca"]
+[ext_resource type="Texture2D" uid="uid://bmy814xlhalmy" path="res://assets/sprites/criaturas/criatura_rastrera.png" id="11_crawler"]
+[ext_resource type="Texture2D" uid="uid://ckelhcxwcljv5" path="res://assets/sprites/criaturas/criatura_saltarina.png" id="12_hopper"]
+[ext_resource type="Texture2D" uid="uid://dworq3hujjpvc" path="res://assets/sprites/criaturas/criatura_voladora.png" id="13_flyer"]
+[ext_resource type="Texture2D" uid="uid://cc5802dv3cup7" path="res://assets/sprites/objetos_hospital/incubadora_bebe.png" id="14_incubadora"]
+[ext_resource type="Texture2D" uid="uid://bftrhoai071ya" path="res://assets/sprites/objetos_hospital/vehiculo_blanco.png" id="15_vehiculo"]
+[ext_resource type="Texture2D" path="res://assets/sprites/criaturas/jefe_hospital.png" id="16_eyeball_boss"]
 
-[node name="World1_Level1" type="Node2D"]
+[node name="World1_Level1" type="Node2D" unique_id=1194125883]
 
-[node name="PlayerCisco" type="CharacterBody2D" parent="."]
+[node name="HospitalBackground" type="Sprite2D" parent="." unique_id=250243282]
+modulate = Color(1, 1, 1, 0.38)
+position = Vector2(320, 180)
+scale = Vector2(0.65, 0.65)
+texture = ExtResource("4_bg")
+
+[node name="CamillaMedica1" type="Sprite2D" parent="." unique_id=287511937]
+position = Vector2(210, 282)
+texture = ExtResource("8_camilla")
+
+[node name="BloqueMedicoGemaBlanca" type="Sprite2D" parent="." unique_id=1877575857]
+position = Vector2(296, 176)
+texture = ExtResource("9_bloque")
+
+[node name="TrozoGemaBlancaCrystalShard" type="Sprite2D" parent="." unique_id=2073607676]
+position = Vector2(296, 134)
+texture = ExtResource("10_gema_blanca")
+
+[node name="ArmeroHospital" type="Sprite2D" parent="." unique_id=1402416848]
+position = Vector2(685, 207)
+texture = ExtResource("7_armero")
+
+[node name="IncubadoraBebePuzzle" type="Sprite2D" parent="." unique_id=1264787214]
+position = Vector2(2480, 284)
+texture = ExtResource("14_incubadora")
+
+[node name="VehiculoBlancoEscape" type="Sprite2D" parent="." unique_id=239378980]
+position = Vector2(3020, 284)
+texture = ExtResource("15_vehiculo")
+
+[node name="PlayerCisco" type="CharacterBody2D" parent="." unique_id=72475374]
 position = Vector2(96, 260)
 script = ExtResource("1_player")
 
-[node name="Sprite2D" type="Sprite2D" parent="PlayerCisco"]
+[node name="Sprite2D" type="Sprite2D" parent="PlayerCisco" unique_id=1172327810]
+position = Vector2(0, 19)
+texture = ExtResource("5_cisco_sheet")
+hframes = 13
 
-[node name="MeleeHitbox" type="Area2D" parent="PlayerCisco"]
+[node name="MeleeHitbox" type="Area2D" parent="PlayerCisco" unique_id=525495657]
 position = Vector2(28, -16)
 
-[node name="Camera2D" type="Camera2D" parent="PlayerCisco"]
+[node name="Camera2D" type="Camera2D" parent="PlayerCisco" unique_id=103016053]
 limit_left = 0
 limit_top = 0
-limit_right = 3200
+limit_right = 3240
 limit_bottom = 360
 
-[node name="StoryCutscene" type="CanvasLayer" parent="."]
+[node name="CriaturaRastrera" type="CharacterBody2D" parent="." unique_id=31248713]
+position = Vector2(370, 297)
+script = ExtResource("3_mob")
+
+[node name="Sprite2D" type="Sprite2D" parent="CriaturaRastrera" unique_id=1453103213]
+texture = ExtResource("11_crawler")
+
+[node name="CriaturaSaltarina" type="CharacterBody2D" parent="." unique_id=1448869718]
+position = Vector2(560, 289)
+script = ExtResource("3_mob")
+mob_kind = "hopper"
+
+[node name="Sprite2D" type="Sprite2D" parent="CriaturaSaltarina" unique_id=2094447547]
+texture = ExtResource("12_hopper")
+
+[node name="CriaturaVoladora" type="CharacterBody2D" parent="." unique_id=1992684069]
+position = Vector2(760, 175)
+script = ExtResource("3_mob")
+mob_kind = "flyer"
+
+[node name="Sprite2D" type="Sprite2D" parent="CriaturaVoladora" unique_id=2102753702]
+texture = ExtResource("13_flyer")
+
+[node name="JefeFinalEyeball" type="CharacterBody2D" parent="."]
+position = Vector2(2860, 265)
+script = ExtResource("3_mob")
+mob_kind = "boss"
+
+[node name="Sprite2D" type="Sprite2D" parent="JefeFinalEyeball"]
+scale = Vector2(1.35, 1.35)
+texture = ExtResource("16_eyeball_boss")
+
+[node name="StoryCutscene" type="CanvasLayer" parent="." unique_id=1528307241]
 process_mode = 3
 script = ExtResource("2_cutscene")

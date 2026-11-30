@@ -47539,12 +47539,13 @@ const FX_LIST = Object.entries(ALL_EFFECTS_MAP).map(([id, mod]) => {
 // ---- 5. Estado del Estudio ----
 const studioState = {
   charId: "cisco",
+  useDefaultPixelFxRig: true, // Por defecto mantiene el personaje y animaciones originales de pixelfx-main/gallery/index.html
   rig: { ...PROTON_CHARACTER_PRESETS.cisco, weaponOverride: "esfera_diquis" },
-  activeFxId: "proton/gem-awakening",
+  activeFxId: "moves/sword-combo",
   sceneKind: "proton_cascada",
   chapterBgUrl: "",
   chapterBgAlpha: 0.45,
-  weatherFxId: "weather/fireflies",
+  weatherFxId: "none",
   useGemPaletteOnFx: false,
   showCharacter: true,
   showTarget: true,
@@ -47598,7 +47599,7 @@ class StudioStagePlayer {
   }
 
   setupStage() {
-    setCharacterRig(studioState.rig);
+    setCharacterRig(studioState.useDefaultPixelFxRig ? null : studioState.rig);
     const fx = this.fxEntry;
     const acted = this.acted;
     const b = acted ? { ...actBounds(fx.mod) } : null;
@@ -47693,7 +47694,7 @@ class StudioStagePlayer {
   }
 
   restart() {
-    setCharacterRig(studioState.rig);
+    setCharacterRig(studioState.useDefaultPixelFxRig ? null : studioState.rig);
     const fx = this.fxEntry;
     const isDirectWeather = fx.id.startsWith("weather/");
     const opts = {
@@ -47908,7 +47909,7 @@ class StudioStagePlayer {
 
 // ---- 7. Generación de Sprite Sheet (.sheet.png) y Metadatos (.sheet.json / .proton.json) ----
 function generateSpriteSheetBundle(stagePlayer) {
-  setCharacterRig(studioState.rig);
+  setCharacterRig(studioState.useDefaultPixelFxRig ? null : studioState.rig);
   const fx = stagePlayer.fxEntry;
   const m = fx.meta;
   const acted = stagePlayer.acted;
@@ -48061,6 +48062,10 @@ function initProtonGameStudio() {
         <!-- Personalizador de Colores, Complexión y Arma -->
         <div class="studio-subbox">
           <h4>🎨 Apariencia y Esqueleto 3D (rig.js)</h4>
+          <label class="studio-checkbox-row" style="margin-bottom:0.65rem;padding:0.45rem 0.6rem;background:rgba(56,189,248,0.12);border:1px solid rgba(56,189,248,0.35);border-radius:8px;">
+            <input type="checkbox" id="st-use-default-pixelfx" checked />
+            <span style="color:#38bdf8;font-weight:700;">✨ Usar Sprites y Animaciones por Default de PixelFX (gallery/index.html)</span>
+          </label>
           <div class="studio-form-grid">
             <label class="studio-field">
               <span>Complexión</span>
@@ -48203,6 +48208,25 @@ function initProtonGameStudio() {
             <button type="button" id="st-btn-dl-proton" class="btn-secondary">
               🧬 Descargar Personaje Completo (.proton.json)
             </button>
+            <a
+              href="saga/Proyecto%20Proton%20el%20video%20Juego/libresprite_proyecto_proton/Proyecto_Proton_MASTER_Todo_En_Uno.ase"
+              download="Proyecto_Proton_MASTER_Todo_En_Uno.ase"
+              class="btn-primary"
+              style="text-decoration:none;background:linear-gradient(135deg,#f59e0b,#ec4899);color:#041019;"
+              title="Proyecto único de LibreSprite con los 20 personajes, armas, accesorios, criaturas, objetos del hospital y efectos FX separados por capas y 13 fotogramas"
+            >
+              🎨 Proyecto Maestro LibreSprite (.ase Todo-en-Uno)
+            </a>
+            <a
+              id="st-btn-dl-char-ase"
+              href="saga/Proyecto%20Proton%20el%20video%20Juego/libresprite_proyecto_proton/personajes_individuales_ase/cisco.ase"
+              download="cisco.ase"
+              class="btn-secondary"
+              style="text-decoration:none;"
+              title="Descargar archivo .ase multicapa de 56x56 px del personaje seleccionado para LibreSprite"
+            >
+              🧍 Personaje en LibreSprite (.ase 56×56)
+            </a>
           </div>
 
           <div id="st-sheet-preview-box" class="studio-sheet-preview" style="display:none;"></div>
@@ -48384,6 +48408,13 @@ function initProtonGameStudio() {
       studioState.activeFxId = studioState.assignedMoves[0];
     }
 
+    const charAseBtn = document.getElementById("st-btn-dl-char-ase");
+    if (charAseBtn) {
+      charAseBtn.href = `saga/Proyecto%20Proton%20el%20video%20Juego/libresprite_proyecto_proton/personajes_individuales_ase/${charId}.ase`;
+      charAseBtn.download = `${charId}.ase`;
+      charAseBtn.textContent = `🧍 ${charId}.ase (LibreSprite 56×56)`;
+    }
+
     renderCharacterRoster();
     renderCanonCard();
     syncRigInputsFromState();
@@ -48489,6 +48520,11 @@ function initProtonGameStudio() {
   document.getElementById("st-use-gem-palette").addEventListener("change", (e) => {
     studioState.useGemPaletteOnFx = e.target.checked;
     stagePlayer.restart();
+  });
+
+  document.getElementById("st-use-default-pixelfx")?.addEventListener("change", (e) => {
+    studioState.useDefaultPixelFxRig = e.target.checked;
+    stagePlayer.setupStage();
   });
 
   document.getElementById("btn-reset-canon-rig").addEventListener("click", () => {
@@ -48698,12 +48734,16 @@ if (document.readyState === "loading") {
 //   al Vehículo Blanco de escape.
 // ============================================================================
 
-const { createFrame, clearFrame, createFx, composite, READY, STAND, posed, setCharacterRig } = __require("saga/Proyecto Proton el video Juego/pixelfx-main/src/core/index.js");
+const { createFrame, clearFrame, createFx, createAct, actBounds, composite, READY, STAND, posed, setCharacterRig } = __require("saga/Proyecto Proton el video Juego/pixelfx-main/src/core/index.js");
+
+const { effects: allPixelFxEffects } = __require("saga/Proyecto Proton el video Juego/pixelfx-main/src/fx/index.js");
 
 const fxTractorBeam = __require("saga/Proyecto Proton el video Juego/pixelfx-main/src/fx/scifi/tractor-beam.js");
 const fxCrystalShard = __require("saga/Proyecto Proton el video Juego/pixelfx-main/src/fx/pickups/crystal-shard.js");
 const fxShieldBlock = __require("saga/Proyecto Proton el video Juego/pixelfx-main/src/fx/impacts/shield-block.js");
 const fxHeavyLanding = __require("saga/Proyecto Proton el video Juego/pixelfx-main/src/fx/impacts/heavy-landing.js");
+const fxDashStrike = __require("saga/Proyecto Proton el video Juego/pixelfx-main/src/fx/moves/dash-strike.js");
+const fxSwordCombo = __require("saga/Proyecto Proton el video Juego/pixelfx-main/src/fx/moves/sword-combo.js");
 
 // ---- 1. Los 4 Personajes Seleccionables para Jugar ----
 const PLAYABLE_CHARACTERS = {
@@ -48973,23 +49013,34 @@ const STORY_SEQUENCES = {
   ],
 };
 
-// ---- 4. Horneador de Efectos Reales de PixelFX (tractor-beam, crystal-shard, shield, heavy-landing) ----
-function bakePixelFxStrip(fxMod, customOptions = {}, maxFrames = 18) {
+// ---- 4. Horneador de Efectos y Animaciones por Defecto de PixelFX (gallery/index.html) ----
+function bakePixelFxStrip(fxMod, customOptions = {}, maxFrames = 18, useAct = false) {
+  // Asegurar siempre el personaje y colores por defecto de PixelFX (sin overrides)
+  setCharacterRig(null);
   const m = fxMod.meta;
-  const w = m.size[0];
-  const h = m.size[1];
-  const ox = m.origin[0];
-  const oy = m.origin[1];
+  const acted = useAct && !!fxMod.act;
+  const b = acted ? actBounds(fxMod) : null;
+  const w = acted ? b.x1 - b.x0 + 8 : m.size[0];
+  const h = acted ? b.y1 - b.y0 + 8 : m.size[1];
+  const ox = acted ? 4 - b.x0 : m.origin[0];
+  const oy = acted ? 4 - b.y0 : m.origin[1];
   const frame = createFrame(w, h);
-  const inst = createFx(fxMod, { x: ox, y: oy, ...(m.options || {}), ...customOptions });
-  const dt = m.duration / maxFrames;
+  const inst = (acted ? createAct : createFx)(fxMod, { x: ox, y: oy, ...(m.options || {}), ...customOptions });
+  const totalDur = acted && fxMod.act?.poses
+    ? Math.max(m.duration, fxMod.act.poses[fxMod.act.poses.length - 1][0] - Math.min(0, fxMod.act.poses[0][0]))
+    : m.duration;
+  const dt = totalDur / maxFrames;
   const frames = [];
 
   for (let i = 0; i < maxFrames; i++) {
     if (i > 0) inst.update(dt);
     clearFrame(frame);
-    inst.draw(frame, "back");
-    inst.draw(frame, "front");
+    if (acted) {
+      inst.draw(frame, { body: true, target: false });
+    } else {
+      inst.draw(frame, "back");
+      inst.draw(frame, "front");
+    }
     const cv = document.createElement("canvas");
     cv.width = w;
     cv.height = h;
@@ -49002,48 +49053,36 @@ function bakePixelFxStrip(fxMod, customOptions = {}, maxFrames = 18) {
   return { frames, w, h, ox, oy };
 }
 
-// ---- 5. Generador de Sprites para los 4 Personajes (Desarmado + Con Arma) ----
+// ---- 5. Generador de Sprites usando el Personaje y Animaciones por Defecto de PixelFX ----
 function bakeAllCharactersSprites() {
+  // Mantener el personaje por default de PixelFX (DUMMY_PAL de gallery/index.html)
+  setCharacterRig(null);
   const catalog = {};
   const W = 56;
   const H = 56;
   const OX = 28;
   const OY = 50;
 
-  const setPx = (data, x, y, r, g, b, a = 255) => {
-    const ix = Math.round(x);
-    const iy = Math.round(y);
-    if (ix < 0 || iy < 0 || ix >= W || iy >= H) return;
-    const idx = (iy * W + ix) * 4;
-    data[idx] = r;
-    data[idx + 1] = g;
-    data[idx + 2] = b;
-    data[idx + 3] = a;
-  };
-
   for (const [charId, charDef] of Object.entries(PLAYABLE_CHARACTERS)) {
     catalog[charId] = {};
     for (const mode of ["unarmed", "armed"]) {
       const wpn = mode === "unarmed" ? "none" : charDef.weaponType;
-      setCharacterRig({
-        ...charDef.rig,
-        weaponOverride: wpn,
-      });
+      setCharacterRig(null);
 
       const poseDefs = {
-        idle0: { ...READY, weapon: wpn === "none" ? undefined : wpn, crouch: 2, lean: 1, fx: 10, fy: -20, bx: 7, by: -20 },
-        idle1: { ...READY, weapon: wpn === "none" ? undefined : wpn, crouch: 4, lean: 2, fx: 11, fy: -19, bx: 8, by: -19 },
-        run0: { ...READY, weapon: wpn === "none" ? undefined : wpn, crouch: 3, lean: 6, fx: 12, fy: -20, bx: -6, by: -20, ffx: -10, ffy: -5, fbx: 10, fby: -4 },
-        run1: { ...READY, weapon: wpn === "none" ? undefined : wpn, crouch: 1, lean: 6, fx: 3, fy: -21, bx: 3, by: -21, ffx: -1, ffy: -7, fbx: 2, fby: -4 },
-        run2: { ...READY, weapon: wpn === "none" ? undefined : wpn, crouch: 3, lean: 6, fx: -5, fy: -19, bx: 12, by: -21, ffx: 10, ffy: -4, fbx: -10, fby: -5 },
-        run3: { ...READY, weapon: wpn === "none" ? undefined : wpn, crouch: 1, lean: 6, fx: 3, fy: -21, bx: 3, by: -21, ffx: 2, ffy: -4, fbx: -1, fby: -7 },
-        jump: { ...READY, weapon: wpn === "none" ? undefined : wpn, crouch: 0, lean: 2, fx: 11, fy: -28, bx: -5, by: -25, ffx: 5, ffy: -8, fbx: -5, fby: -9 },
-        double_jump: { ...READY, weapon: wpn === "none" ? undefined : wpn, crouch: 5, lean: 8, fx: 14, fy: -26, bx: -10, by: -26, ffx: 8, ffy: -10, fbx: -8, fby: -10 },
-        fall: { ...READY, weapon: wpn === "none" ? undefined : wpn, crouch: 2, lean: 3, fx: 9, fy: -24, bx: -6, by: -23, ffx: 6, ffy: -5, fbx: -6, fby: -6 },
+        idle0: { ...READY, weapon: wpn === "none" ? undefined : wpn, crouch: 2, lean: 1, fx: 10, fy: -20, bx: 7, by: -20, sa: -0.65 },
+        idle1: { ...READY, weapon: wpn === "none" ? undefined : wpn, crouch: 4, lean: 2, fx: 11, fy: -19, bx: 8, by: -19, sa: -0.55 },
+        run0: { ...READY, weapon: wpn === "none" ? undefined : wpn, crouch: 3, lean: 6, fx: 12, fy: -20, bx: -6, by: -20, ffx: -10, ffy: -5, fbx: 10, fby: -4, sa: -0.35 },
+        run1: { ...READY, weapon: wpn === "none" ? undefined : wpn, crouch: 1, lean: 6, fx: 3, fy: -21, bx: 3, by: -21, ffx: -1, ffy: -7, fbx: 2, fby: -4, sa: -0.45 },
+        run2: { ...READY, weapon: wpn === "none" ? undefined : wpn, crouch: 3, lean: 6, fx: -5, fy: -19, bx: 12, by: -21, ffx: 10, ffy: -4, fbx: -10, fby: -5, sa: -0.55 },
+        run3: { ...READY, weapon: wpn === "none" ? undefined : wpn, crouch: 1, lean: 6, fx: 3, fy: -21, bx: 3, by: -21, ffx: 2, ffy: -4, fbx: -1, fby: -7, sa: -0.45 },
+        jump: { ...READY, weapon: wpn === "none" ? undefined : wpn, crouch: 0, lean: 2, fx: 11, fy: -28, bx: -5, by: -25, ffx: 5, ffy: -8, fbx: -5, fby: -9, sa: -0.8 },
+        double_jump: { ...READY, weapon: wpn === "none" ? undefined : wpn, crouch: 5, lean: 8, fx: 14, fy: -26, bx: -10, by: -26, ffx: 8, ffy: -10, fbx: -8, fby: -10, sa: -0.4 },
+        fall: { ...READY, weapon: wpn === "none" ? undefined : wpn, crouch: 2, lean: 3, fx: 9, fy: -24, bx: -6, by: -23, ffx: 6, ffy: -5, fbx: -6, fby: -6, sa: -0.75 },
         dash: { ...READY, weapon: wpn === "none" ? undefined : wpn, crouch: 5, lean: 9, fx: 17, fy: -20, bx: -9, by: -19, ffx: 11, ffy: -4, fbx: -11, fby: -5, sa: 0.15 },
         attack: { ...READY, weapon: wpn === "none" ? undefined : wpn, crouch: 4, lean: 6, fx: 16, fy: -20, bx: -6, by: -19, ffx: 8, ffy: -4, fbx: -8, fby: -4, sa: 0.25 },
         combo: { ...READY, weapon: wpn === "none" ? undefined : wpn, crouch: 3, lean: 8, fx: 18, fy: -23, bx: 12, by: -22, ffx: 9, ffy: -4, fbx: -9, fby: -4, sa: -0.35 },
-        shield: { ...STAND, weapon: wpn === "none" ? undefined : wpn, crouch: 4, lean: -1, fx: 12, fy: -25, bx: 8, by: -22, ffx: 6, ffy: -4, fbx: -6, fby: -4 },
+        shield: { ...STAND, weapon: wpn === "none" ? undefined : wpn, crouch: 4, lean: -1, fx: 12, fy: -25, bx: 8, by: -22, ffx: 6, ffy: -4, fbx: -6, fby: -4, sa: -0.8 },
       };
 
       for (const [key, poseObj] of Object.entries(poseDefs)) {
@@ -49057,10 +49096,6 @@ function bakeAllCharactersSprites() {
           const data = img.data;
           const mirror = dir === "left";
 
-          let headTopY = 999;
-          let headSumX = 0;
-          let headCount = 0;
-
           for (let i = 0; i < r.n; i++) {
             const px = mirror ? OX - r.xs[i] - 1 : OX + r.xs[i];
             const py = OY + r.ys[i];
@@ -49071,66 +49106,7 @@ function bakeAllCharactersSprites() {
               data[idx + 1] = (c >>> 8) & 255;
               data[idx + 2] = (c >>> 16) & 255;
               data[idx + 3] = (c >>> 24) & 255;
-              if (py < headTopY) headTopY = py;
-              if (py <= OY - 28) {
-                headSumX += px;
-                headCount++;
-              }
             }
-          }
-
-          // Detalles finos de Cisco fieles a cisco.jpg
-          if (charId === "cisco" && headCount > 0) {
-            const hx = Math.round(headSumX / headCount);
-            const hy = headTopY + 4;
-            const s = mirror ? -1 : 1;
-            const blondeHi = [255, 249, 232];
-            const blondeMid = [243, 229, 200];
-            const blondeShd = [212, 192, 154];
-            setPx(data, hx - 2 * s, hy - 4, ...blondeHi);
-            setPx(data, hx - 1 * s, hy - 4, ...blondeHi);
-            setPx(data, hx + 1 * s, hy - 4, ...blondeMid);
-            setPx(data, hx - 4 * s, hy - 2, ...blondeMid);
-            setPx(data, hx - 5 * s, hy - 1, ...blondeHi);
-            setPx(data, hx - 4 * s, hy + 1, ...blondeShd);
-            setPx(data, hx + 1 * s, hy + 1, ...blondeHi);
-            setPx(data, hx + 2 * s, hy + 1, ...blondeMid);
-            setPx(data, hx - 1 * s, hy + 1, ...blondeMid);
-
-            const frameDark = [15, 23, 42];
-            const lensBlue = [2, 132, 199];
-            const lensCyan = [56, 189, 248];
-            const lensGlint = [224, 242, 254];
-            for (let dx = -3; dx <= 3; dx++) {
-              setPx(data, hx + dx * s, hy - 2, ...frameDark);
-              setPx(data, hx + dx * s, hy, ...frameDark);
-            }
-            setPx(data, hx - 3 * s, hy - 1, ...frameDark);
-            setPx(data, hx, hy - 1, ...frameDark);
-            setPx(data, hx - 2 * s, hy - 1, ...lensBlue);
-            setPx(data, hx - 1 * s, hy - 1, ...lensCyan);
-            setPx(data, hx + 1 * s, hy - 1, ...lensBlue);
-            setPx(data, hx + 2 * s, hy - 1, ...lensCyan);
-            setPx(data, hx + 3 * s, hy - 1, ...lensGlint);
-
-            setPx(data, hx + 2 * s, hy + 2, 29, 78, 216);
-            setPx(data, hx + 1 * s, hy + 2, 147, 197, 253);
-            setPx(data, hx + 1 * s, hy + 4, 74, 44, 29);
-
-            const by = hy + 8;
-            setPx(data, hx + 1 * s, by, 22, 56, 76);
-            setPx(data, hx + 1 * s, by + 1, 22, 56, 76);
-            for (let dy = 0; dy <= 8; dy++) {
-              setPx(data, hx, by + dy, 248, 250, 252);
-              setPx(data, hx - 1 * s, by + dy, 226, 232, 240);
-              if (dy >= 5) {
-                setPx(data, hx - 2 * s, by + dy, 241, 245, 249);
-                setPx(data, hx + 1 * s, by + dy, 226, 232, 240);
-              }
-            }
-            setPx(data, hx - 3 * s, by + 2, 103, 232, 249);
-            setPx(data, hx - 3 * s, by + 3, 103, 232, 249);
-            setPx(data, hx - 3 * s, by + 4, 103, 232, 249);
           }
 
           ctx.putImageData(img, 0, 0);
@@ -49142,115 +49118,55 @@ function bakeAllCharactersSprites() {
   return catalog;
 }
 
-// ---- 6. Sprite Sheets Propios para las Criaturas del Hospital Nocturno ----
-// Incluye 3 arquetipos: Voladoras (flyer), Rastreras (crawler) y Saltarinas (hopper), más el Jefe
-function bakeHospitalMobSprites() {
-  const out = {};
-
-  const makeCanvas = (w, h, drawFn) => {
-    const cv = document.createElement("canvas");
-    cv.width = w;
-    cv.height = h;
-    const c = cv.getContext("2d");
-    c.imageSmoothingEnabled = false;
-    drawFn(c, w, h);
-    return cv;
+// ---- 6. Sprite Sheets Oficiales de la Categoría CRITTERS de PixelFX (gallery/index.html) ----
+// Reemplaza los enemigos con los sprites originales de `critters/*`:
+// - Voladoras / Flotantes: critters/bat, critters/ghost, critters/flying-skull, critters/wisp, critters/jellyfish, critters/bird, critters/butterfly
+// - Rastreras: critters/snake
+// - Saltarinas: critters/slime, critters/frog
+// - JEFE FINAL DEL NIVEL: critters/eyeball (Eyeball)
+function bakeCritterMobSprites() {
+  setCharacterRig(null);
+  const critterSpecs = {
+    bat: { id: "critters/bat", frames: 16, opts: {} },
+    bird: { id: "critters/bird", frames: 16, opts: {} },
+    butterfly: { id: "critters/butterfly", frames: 16, opts: {} },
+    eyeball: { id: "critters/eyeball", frames: 20, opts: { hover: 34 } }, // Jefe Final del Nivel
+    "fish-school": { id: "critters/fish-school", frames: 16, opts: {} },
+    "flying-skull": { id: "critters/flying-skull", frames: 16, opts: { hover: 32 } },
+    frog: { id: "critters/frog", frames: 18, opts: {} },
+    ghost: { id: "critters/ghost", frames: 16, opts: { hover: 14 } },
+    jellyfish: { id: "critters/jellyfish", frames: 16, opts: {} },
+    slime: { id: "critters/slime", frames: 18, opts: { hop: 20 } },
+    snake: { id: "critters/snake", frames: 16, opts: {} },
+    wisp: { id: "critters/wisp", frames: 16, opts: { hover: 28 } },
   };
 
-  // 1. VOLADORA (Flyer: Dron / Quirófano-Espectro Alado) - 2 frames x 2 direcciones
-  for (let f = 0; f < 2; f++) {
-    for (const dir of ["left", "right"]) {
-      out[`flyer_${f}_${dir}`] = makeCanvas(36, 30, (c) => {
-        const wingY = f === 0 ? 4 : 16;
-        // Alas bio-mecánicas quirúrgicas
-        c.fillStyle = "#4c1d95";
-        c.beginPath();
-        c.moveTo(18, 15);
-        c.lineTo(2, wingY);
-        c.lineTo(6, wingY + 8);
-        c.closePath();
-        c.fill();
-        c.beginPath();
-        c.moveTo(18, 15);
-        c.lineTo(34, wingY);
-        c.lineTo(30, wingY + 8);
-        c.closePath();
-        c.fill();
-        // Cuerpo globular blindado
-        c.fillStyle = "#1e1b4b";
-        c.fillRect(11, 8, 14, 14);
-        c.strokeStyle = "#a855f7";
-        c.lineWidth = 1.5;
-        c.strokeRect(11, 8, 14, 14);
-        // Ojo láser rojo buscador
-        const eyeX = dir === "right" ? 19 : 13;
-        c.fillStyle = "#ef4444";
-        c.fillRect(eyeX, 12, 5, 5);
-        c.fillStyle = "#fecaca";
-        c.fillRect(eyeX + 1, 13, 2, 2);
-        // Aguja inferior
-        c.fillStyle = "#94a3b8";
-        c.fillRect(17, 22, 2, 6);
-      });
-    }
+  const out = {};
+  for (const [key, spec] of Object.entries(critterSpecs)) {
+    const mod = allPixelFxEffects[spec.id];
+    if (!mod) continue;
+    const baseStrip = bakePixelFxStrip(mod, spec.opts, spec.frames, false);
+    const leftFrames = baseStrip.frames.map((cv) => {
+      const mCv = document.createElement("canvas");
+      mCv.width = cv.width;
+      mCv.height = cv.height;
+      const mCtx = mCv.getContext("2d");
+      mCtx.save();
+      mCtx.translate(cv.width, 0);
+      mCtx.scale(-1, 1);
+      mCtx.drawImage(cv, 0, 0);
+      mCtx.restore();
+      return mCv;
+    });
+    out[key] = {
+      w: baseStrip.w,
+      h: baseStrip.h,
+      ox: baseStrip.ox,
+      oy: baseStrip.oy,
+      right: baseStrip.frames,
+      left: leftFrames,
+    };
   }
-
-  // 2. RASTRERA (Crawler: Sombra Bio-Rastrera de Laboratorio) - 2 frames x 2 direcciones
-  for (let f = 0; f < 2; f++) {
-    for (const dir of ["left", "right"]) {
-      out[`crawler_${f}_${dir}`] = makeCanvas(40, 22, (c) => {
-        const stretch = f === 0 ? 0 : 3;
-        c.fillStyle = "#064e3b";
-        for (let seg = 0; seg < 4; seg++) {
-          const sx = dir === "right" ? 6 + seg * 7 : 28 - seg * 7;
-          const sy = 12 + ((seg + f) % 2) * 2;
-          c.beginPath();
-          c.arc(sx, sy, 6 - (seg === 0 ? 0 : 1), 0, Math.PI * 2);
-          c.fill();
-          c.strokeStyle = "#10b981";
-          c.lineWidth = 1;
-          c.stroke();
-        }
-        // Mandíbulas y ojos brillantes en la cabeza delantera
-        const headX = dir === "right" ? 28 + stretch : 12 - stretch;
-        c.fillStyle = "#84cc16";
-        c.fillRect(headX - 2, 9, 4, 3);
-        c.fillStyle = "#fef08a";
-        c.fillRect(dir === "right" ? headX + 2 : headX - 5, 13, 3, 2);
-      });
-    }
-  }
-
-  // 3. SALTARINA (Hopper: Acechador Mutante Saltarín de Guardia) - 2 frames (agachado / salto) x 2 dirs
-  for (let f = 0; f < 2; f++) {
-    for (const dir of ["left", "right"]) {
-      out[`hopper_${f}_${dir}`] = makeCanvas(38, 38, (c) => {
-        const bodyY = f === 0 ? 14 : 6;
-        // Piernas de resorte articuladas
-        c.strokeStyle = "#64748b";
-        c.lineWidth = 3;
-        c.beginPath();
-        c.moveTo(14, bodyY + 12);
-        c.lineTo(10, f === 0 ? 30 : 24);
-        c.lineTo(15, 36);
-        c.moveTo(24, bodyY + 12);
-        c.lineTo(28, f === 0 ? 30 : 24);
-        c.lineTo(23, 36);
-        c.stroke();
-        // Torso con bata rasgada de hospital
-        c.fillStyle = "#0f766e";
-        c.fillRect(10, bodyY, 18, 15);
-        c.strokeStyle = "#2dd4bf";
-        c.lineWidth = 1.5;
-        c.strokeRect(10, bodyY, 18, 15);
-        // Visor / ojos amarillos
-        const ex = dir === "right" ? 20 : 12;
-        c.fillStyle = "#facc15";
-        c.fillRect(ex, bodyY + 4, 6, 4);
-      });
-    }
-  }
-
   return out;
 }
 
@@ -49302,9 +49218,33 @@ function initProtonGameDemo() {
           <button type="button" class="toolbar-btn" id="gd-btn-reset">
             🔄 Reiniciar
           </button>
+          <a
+            href="saga/Proyecto%20Proton%20el%20video%20Juego/pixelfx-main/gallery/index.html"
+            class="toolbar-btn"
+            style="text-decoration:none;border-color:#f53cd1;color:#f5d0fe;"
+            title="Abrir la Biblioteca Completa de 244 Sprites de PixelFX (gallery/index.html)"
+          >
+            📚 Biblioteca PixelFX (244)
+          </a>
           <button type="button" class="btn-primary" id="gd-btn-fullscreen" style="padding:0.4rem 0.85rem;font-size:0.78rem;">
             ⛶ Pantalla Completa
           </button>
+        </div>
+      </div>
+
+      <!-- Barra de Selección Rápida de los 244 Assets de la Biblioteca PixelFX (gallery/index.html) -->
+      <div class="game-demo-topbar" style="padding:0.55rem 1rem;background:rgba(12, 18, 32, 0.92);border-color:rgba(245, 60, 209, 0.35);">
+        <div style="display:flex;align-items:center;gap:0.6rem;flex-wrap:wrap;width:100%;justify-content:space-between;">
+          <div style="display:flex;align-items:center;gap:0.5rem;flex-wrap:wrap;">
+            <strong style="font-size:0.78rem;color:#f472b6;">✨ BIBLIOTECA PIXELFX DEFAULT (244 SPRITES):</strong>
+            <select id="gd-pixelfx-lib-select" class="studio-select" style="min-width:260px;padding:0.32rem 0.6rem;font-size:0.78rem;" aria-label="Seleccionar cualquiera de los 244 sprites por defecto de PixelFX"></select>
+            <button type="button" class="btn-primary" id="gd-btn-test-pixelfx" style="padding:0.34rem 0.8rem;font-size:0.76rem;">
+              ▶️ Lanzar Sprite Seleccionado en el Juego
+            </button>
+          </div>
+          <span style="font-size:0.74rem;color:var(--text-muted);">
+            Personaje y animaciones configurados con el rig por defecto de <code>pixelfx-main/gallery/index.html</code>
+          </span>
         </div>
       </div>
 
@@ -49423,24 +49363,55 @@ function initProtonGameDemo() {
   const ctx = canvas.getContext("2d");
   ctx.imageSmoothingEnabled = false;
 
-  // Hornear los sprites de los 4 personajes (desarmados y armados), de los 3 tipos de criaturas y los efectos PixelFX
+  // Hornear los sprites de los 4 personajes (por default de PixelFX) y los 12 Critters oficiales de PixelFX
   const charSprites = bakeAllCharactersSprites();
-  const mobSprites = bakeHospitalMobSprites();
+  const mobSprites = bakeCritterMobSprites();
 
-  // Efecto de entrada en escena: scifi/tractor-beam (loop)
-  const fxBeam = bakePixelFxStrip(fxTractorBeam, {}, 20);
-  // Efecto del Trozo de la Gema Blanca (Hacerse Grande): pickups/crystal-shard con paleta de Gema Blanca
-  const fxWhiteGemShard = bakePixelFxStrip(
-    fxCrystalShard,
-    {
-      palette: ["#0f172a", "#1e293b", "#38bdf8", "#7dd3fc", "#cbd5e1", "#e2e8f0", "#f8fafc", "#ffffff"],
-    },
-    18
-  );
-  // Efecto de Defensa / Escudo: impacts/shield-block
-  const fxShield = bakePixelFxStrip(fxShieldBlock, {}, 14);
-  // Efecto de Salto Acrobático e Impacto contra el suelo: impacts/heavy-landing
-  const fxLanding = bakePixelFxStrip(fxHeavyLanding, {}, 12);
+  // Efecto de entrada en escena: scifi/tractor-beam (loop por default)
+  const fxBeam = bakePixelFxStrip(fxTractorBeam, {}, 20, false);
+  // Efecto del Trozo de Gema (Hacerse Grande): pickups/crystal-shard con su animación y paleta por default
+  const fxWhiteGemShard = bakePixelFxStrip(fxCrystalShard, {}, 18, false);
+  // Efecto de Defensa / Escudo: impacts/shield-block por default
+  const fxShield = bakePixelFxStrip(fxShieldBlock, {}, 14, false);
+  // Efecto de Salto Acrobático e Impacto contra el suelo: impacts/heavy-landing por default
+  const fxLanding = bakePixelFxStrip(fxHeavyLanding, {}, 12, false);
+  // Animaciones Actuadas por Default de PixelFX para Dash Strike y Sword Combo
+  const fxDashAct = bakePixelFxStrip(fxDashStrike, {}, 14, true);
+  const fxComboAct = bakePixelFxStrip(fxSwordCombo, {}, 18, true);
+
+  // Poblar el selector de los 244 Sprites de la Biblioteca PixelFX (gallery/index.html)
+  const libSelect = document.getElementById("gd-pixelfx-lib-select");
+  const allFxEntries = Object.entries(allPixelFxEffects);
+  if (libSelect) {
+    libSelect.innerHTML = allFxEntries
+      .map(
+        ([id, mod]) =>
+          `<option value="${id}" ${id === "moves/sword-combo" ? "selected" : ""}>${id} — ${mod.meta?.name || id} (${mod.act ? "Actuado con Personaje" : "Efecto FX"})</option>`
+      )
+      .join("");
+  }
+  const customFxCache = new Map();
+  let activeLibraryFx = null; // { strip, timer, duration, x, y }
+
+  document.getElementById("gd-btn-test-pixelfx")?.addEventListener("click", () => {
+    const chosenId = libSelect?.value || "moves/sword-combo";
+    const mod = allPixelFxEffects[chosenId];
+    if (!mod) return;
+    if (!customFxCache.has(chosenId)) {
+      customFxCache.set(chosenId, bakePixelFxStrip(mod, {}, 18, !!mod.act));
+    }
+    const strip = customFxCache.get(chosenId);
+    const p = game.player;
+    activeLibraryFx = {
+      id: chosenId,
+      strip,
+      timer: 0,
+      duration: Math.max(0.65, Math.min(2.2, mod.meta?.duration || 1.0)),
+      x: p.x,
+      y: p.y,
+    };
+    applyMeleeHitbox(76, 3, "#38bdf8", `✨ ${mod.meta?.name || chosenId}`);
+  });
 
   // Imagen de fondo FIJA durante todo el nivel: Hospital Nocturno (cap_00.jpg) + retratos de los 4 personajes
   const bgHospital = new Image();
@@ -49582,32 +49553,35 @@ function initProtonGameDemo() {
       ],
       // Power-ups activos en el mundo (white_gem_shard con crystal-shard, energy_orb, gold_coin_drop)
       powerups: [],
-      // Criaturas del Hospital Nocturno (con IA que busca al jugador: crawler, hopper, flyer y boss)
+      // Criaturas oficiales de la sección CRITTERS de PixelFX (con IA buscadora: crawler, hopper, flyer y Eyeball como Jefe Final)
       mobs: [
-        { kind: "crawler", x: 370, y: GROUND_Y, vx: -55, vy: 0, minX: 200, maxX: 560, hp: 2, maxHp: 2, alive: true, squashTimer: 0, jumpTimer: 0 },
-        { kind: "hopper", x: 560, y: GROUND_Y, vx: -65, vy: 0, minX: 380, maxX: 760, hp: 2, maxHp: 2, alive: true, squashTimer: 0, jumpTimer: 0.8 },
-        { kind: "flyer", x: 760, y: 175, baseY: 175, vx: -72, vy: 0, minX: 540, maxX: 910, hp: 2, maxHp: 2, alive: true, squashTimer: 0 },
-        { kind: "crawler", x: 1140, y: GROUND_Y, vx: -62, vy: 0, minX: 1010, maxX: 1420, hp: 2, maxHp: 2, alive: true, squashTimer: 0 },
-        { kind: "hopper", x: 1320, y: GROUND_Y, vx: -68, vy: 0, minX: 1060, maxX: 1560, hp: 3, maxHp: 3, alive: true, squashTimer: 0, jumpTimer: 0.5 },
-        { kind: "flyer", x: 1490, y: 165, baseY: 165, vx: -78, vy: 0, minX: 1240, maxX: 1760, hp: 2, maxHp: 2, alive: true, squashTimer: 0 },
-        { kind: "crawler", x: 1720, y: GROUND_Y, vx: -65, vy: 0, minX: 1480, maxX: 1880, hp: 2, maxHp: 2, alive: true, squashTimer: 0 },
-        { kind: "hopper", x: 2140, y: GROUND_Y, vx: -72, vy: 0, minX: 1980, maxX: 2380, hp: 3, maxHp: 3, alive: true, squashTimer: 0, jumpTimer: 0.6 },
-        { kind: "flyer", x: 2340, y: 162, baseY: 162, vx: -82, vy: 0, minX: 2060, maxX: 2560, hp: 2, maxHp: 2, alive: true, squashTimer: 0 },
-        { kind: "crawler", x: 2610, y: GROUND_Y, vx: -70, vy: 0, minX: 2380, maxX: 2820, hp: 3, maxHp: 3, alive: true, squashTimer: 0 },
+        { kind: "crawler", critter: "snake", name: "Snake", x: 350, y: GROUND_Y, vx: -55, vy: 0, minX: 200, maxX: 540, hp: 2, maxHp: 2, alive: true, squashTimer: 0, groundAnchored: true },
+        { kind: "hopper", critter: "slime", name: "Slime", x: 540, y: GROUND_Y, vx: -65, vy: 0, minX: 380, maxX: 740, hp: 2, maxHp: 2, alive: true, squashTimer: 0, jumpTimer: 0.8, groundAnchored: true },
+        { kind: "flyer", critter: "bat", name: "Bat", x: 750, y: 185, baseY: 185, vx: -75, vy: 0, minX: 540, maxX: 910, hp: 2, maxHp: 2, alive: true, squashTimer: 0, groundAnchored: false },
+        { kind: "flyer", critter: "ghost", name: "Ghost", x: 1090, y: GROUND_Y, baseY: GROUND_Y, vx: -64, vy: 0, minX: 1000, maxX: 1360, hp: 2, maxHp: 2, alive: true, squashTimer: 0, groundAnchored: true },
+        { kind: "hopper", critter: "frog", name: "Frog", x: 1290, y: GROUND_Y, vx: -68, vy: 0, minX: 1060, maxX: 1520, hp: 3, maxHp: 3, alive: true, squashTimer: 0, jumpTimer: 0.5, groundAnchored: true },
+        { kind: "flyer", critter: "wisp", name: "Wisp", x: 1480, y: GROUND_Y, baseY: GROUND_Y, vx: -78, vy: 0, minX: 1240, maxX: 1740, hp: 2, maxHp: 2, alive: true, squashTimer: 0, groundAnchored: true },
+        { kind: "crawler", critter: "snake", name: "Snake", x: 1690, y: GROUND_Y, vx: -66, vy: 0, minX: 1480, maxX: 1880, hp: 2, maxHp: 2, alive: true, squashTimer: 0, groundAnchored: true },
+        { kind: "flyer", critter: "jellyfish", name: "Jellyfish", x: 1850, y: 180, baseY: 180, vx: -70, vy: 0, minX: 1620, maxX: 1920, hp: 2, maxHp: 2, alive: true, squashTimer: 0, groundAnchored: false },
+        { kind: "hopper", critter: "slime", name: "Slime", x: 2110, y: GROUND_Y, vx: -72, vy: 0, minX: 1980, maxX: 2360, hp: 3, maxHp: 3, alive: true, squashTimer: 0, jumpTimer: 0.6, groundAnchored: true },
+        { kind: "flyer", critter: "flying-skull", name: "Flying Skull", x: 2330, y: GROUND_Y, baseY: GROUND_Y, vx: -84, vy: 0, minX: 2060, maxX: 2560, hp: 3, maxHp: 3, alive: true, squashTimer: 0, groundAnchored: true },
+        { kind: "hopper", critter: "frog", name: "Frog", x: 2610, y: GROUND_Y, vx: -72, vy: 0, minX: 2380, maxX: 2800, hp: 3, maxHp: 3, alive: true, squashTimer: 0, jumpTimer: 0.7, groundAnchored: true },
         {
           kind: "boss",
-          name: "Guardián Espectral del Hospital",
+          critter: "eyeball",
+          name: "JEFE FINAL: Eyeball (critters/eyeball)",
           x: 2860,
           y: GROUND_Y,
-          vx: -62,
+          vx: -64,
           vy: 0,
           minX: 2660,
           maxX: 2960,
-          hp: 10,
-          maxHp: 10,
+          hp: 12,
+          maxHp: 12,
           alive: true,
           squashTimer: 0,
           jumpTimer: 1.4,
+          groundAnchored: true,
         },
       ],
       particles: [],
@@ -50695,41 +50669,42 @@ function initProtonGameDemo() {
       }
     });
 
-    // 11. Criaturas del Hospital Nocturno (con sus Sprite Sheets propios: flyer, crawler, hopper, boss)
+    // 11. Criaturas Oficiales de la Categoría CRITTERS de PixelFX + Eyeball como Jefe Final
     game.mobs.forEach((m) => {
       if (!m.alive && m.squashTimer <= 0) return;
       ctx.save();
       const dir = m.vx >= 0 ? "right" : "left";
-      const frameIdx = Math.floor(game.time * 8) % 2;
+      const cKey = m.critter || (m.kind === "boss" ? "eyeball" : m.kind === "crawler" ? "snake" : m.kind === "hopper" ? "slime" : "bat");
+      const strip = mobSprites[cKey] || mobSprites.slime;
+      if (strip) {
+        const framesArr = strip[dir] || strip.right;
+        const fIdx = Math.floor(game.time * 15 + m.x * 0.05) % framesArr.length;
+        const cv = framesArr[fIdx];
+        if (cv) {
+          const squashY = !m.alive ? 0.38 : 1;
+          const bossScale = m.kind === "boss" ? 1.38 : 1.0;
+          const dw = Math.round(strip.w * bossScale);
+          const dh = Math.round(strip.h * bossScale * squashY);
+          const anchorY = m.groundAnchored ? GROUND_Y : m.y;
+          const dx = Math.round(m.x - strip.ox * bossScale);
+          const dy = Math.round(anchorY - strip.oy * bossScale * squashY);
+          ctx.drawImage(cv, dx, dy, dw, dh);
+        }
+      }
 
-      if (m.kind === "flyer" || m.kind === "crawler" || m.kind === "hopper") {
-        const mobCv = mobSprites[`${m.kind}_${frameIdx}_${dir}`];
-        if (mobCv) {
-          const sy = !m.alive ? 0.4 : 1;
-          ctx.drawImage(
-            mobCv,
-            Math.round(m.x - mobCv.width / 2),
-            Math.round(m.y - mobCv.height * sy),
-            mobCv.width,
-            Math.round(mobCv.height * sy)
-          );
-        }
-      } else if (m.kind === "boss") {
-        const squashY = !m.alive ? 0.35 : 1;
-        ctx.fillStyle = "#1e1b4b";
-        ctx.fillRect(m.x - 22, m.y - 54 * squashY, 44, 54 * squashY);
-        ctx.strokeStyle = "#a855f7";
-        ctx.lineWidth = 2;
-        ctx.strokeRect(m.x - 22, m.y - 54 * squashY, 44, 54 * squashY);
+      // Barra de vida y título del Jefe Final: Eyeball
+      if (m.kind === "boss" && m.alive) {
+        ctx.fillStyle = "rgba(4, 12, 22, 0.85)";
+        ctx.fillRect(m.x - 42, m.y - 96, 84, 9);
+        ctx.strokeStyle = "#9be05a";
+        ctx.lineWidth = 1;
+        ctx.strokeRect(m.x - 42, m.y - 96, 84, 9);
         ctx.fillStyle = "#ef4444";
-        ctx.fillRect(m.x - 12, m.y - 42 * squashY, 8, 6);
-        ctx.fillRect(m.x + 4, m.y - 42 * squashY, 8, 6);
-        if (m.alive) {
-          ctx.fillStyle = "rgba(0,0,0,0.75)";
-          ctx.fillRect(m.x - 28, m.y - 68, 56, 7);
-          ctx.fillStyle = "#a855f7";
-          ctx.fillRect(m.x - 27, m.y - 67, 54 * (m.hp / m.maxHp), 5);
-        }
+        ctx.fillRect(m.x - 41, m.y - 95, Math.round(82 * (m.hp / m.maxHp)), 7);
+        ctx.fillStyle = "#e8ffb0";
+        ctx.font = "bold 9px monospace";
+        ctx.textAlign = "center";
+        ctx.fillText("👁️ JEFE: EYEBALL", m.x, m.y - 101);
       }
       ctx.restore();
     });
@@ -50836,23 +50811,45 @@ function initProtonGameDemo() {
           }
         }
 
-        // Efectos de corte en Ataque Básico, Dash con Golpe y Sword Combo
+        // Efectos de corte por default de PixelFX en Dash Strike, Sword Combo y Biblioteca PixelFX
         if (p.comboTimer > 0) {
-          for (let ring = 0; ring < 3; ring++) {
-            ctx.strokeStyle = ring % 2 === 0 ? "#fde047" : ch.trailColor;
-            ctx.lineWidth = (4 - ring) * sc;
-            ctx.beginPath();
-            const arcX = p.dir === "right" ? p.x + (16 + ring * 10) * sc : p.x - (16 + ring * 10) * sc;
-            ctx.arc(arcX, p.y - 24 * sc, (24 + ring * 8) * sc, -1.3, 1.3);
-            ctx.stroke();
+          const prog = 1 - p.comboTimer / 0.55;
+          const cIdx = Math.min(fxComboAct.frames.length - 1, Math.floor(prog * fxComboAct.frames.length));
+          const cCv = fxComboAct.frames[cIdx];
+          if (cCv) {
+            ctx.drawImage(cCv, Math.round(p.x - fxComboAct.ox), Math.round(p.y - fxComboAct.oy));
+          }
+        } else if (p.dashTimer > 0) {
+          const prog = 1 - p.dashTimer / 0.24;
+          const dIdx = Math.min(fxDashAct.frames.length - 1, Math.floor(prog * fxDashAct.frames.length));
+          const dCv = fxDashAct.frames[dIdx];
+          if (dCv) {
+            ctx.drawImage(dCv, Math.round(p.x - fxDashAct.ox), Math.round(p.y - fxDashAct.oy));
           }
         } else if (p.attackTimer > 0) {
-          ctx.strokeStyle = p.dashTimer > 0 ? "#fde047" : ch.trailColor;
+          ctx.strokeStyle = ch.trailColor;
           ctx.lineWidth = 3 * sc;
           ctx.beginPath();
           const arcX = p.dir === "right" ? p.x + 14 * sc : p.x - 14 * sc;
           ctx.arc(arcX, p.y - 22 * sc, 20 * sc, p.dir === "right" ? -1.1 : 2.0, p.dir === "right" ? 1.1 : 4.2);
           ctx.stroke();
+        }
+
+        if (activeLibraryFx) {
+          activeLibraryFx.timer += 1 / 60;
+          const prog = Math.min(0.999, activeLibraryFx.timer / activeLibraryFx.duration);
+          const fIdx = Math.floor(prog * activeLibraryFx.strip.frames.length);
+          const fCv = activeLibraryFx.strip.frames[fIdx];
+          if (fCv) {
+            ctx.drawImage(
+              fCv,
+              Math.round(p.x - activeLibraryFx.strip.ox),
+              Math.round(p.y - activeLibraryFx.strip.oy)
+            );
+          }
+          if (activeLibraryFx.timer >= activeLibraryFx.duration) {
+            activeLibraryFx = null;
+          }
         }
         ctx.restore();
       }
@@ -50957,6 +50954,347 @@ if (document.readyState === "loading") {
   if (typeof PROTON_8_WORLDS !== "undefined") __exports.PROTON_8_WORLDS = PROTON_8_WORLDS;
   if (typeof STORY_SEQUENCES !== "undefined") __exports.STORY_SEQUENCES = STORY_SEQUENCES;
   if (typeof initProtonGameDemo !== "undefined") __exports.initProtonGameDemo = initProtonGameDemo;
+  },
+  "saga/Proyecto Proton el video Juego/pixelfx-main/gallery/app.js": function(__exports, __require) {
+// The gallery: every effect playing live from its own code. Tiles start when they scroll into view; a click
+// opens one effect with its options, a sprite sheet and the code to use it.
+
+const { effects, categories } = __require("saga/Proyecto Proton el video Juego/pixelfx-main/src/fx/index.js");
+const { createFrame, clearFrame, createFx, createAct, actBounds, composite, backdrop, drawActor, painterFor, stockActor, actorAlphaOf, PAL, BACKDROPS } = __require("saga/Proyecto Proton el video Juego/pixelfx-main/src/core/index.js");
+
+const REPO = "https://github.com/patch-gg/pixelfx";
+const FX = Object.entries(effects).map(([id, mod]) => {
+  const meta = { fps: 30, bg: "dark", loop: false, duration: 1, tags: [], options: {}, ...mod.meta };
+  return { id, cat: id.split("/")[0], name: meta.name, mod: { ...mod, meta }, meta };
+});
+const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+// full-screen effects (transitions, weather, impact frames) fill a 16:9 stage edge to edge instead of floating in it
+const isScreen = (fx) => fx.meta.size[0] >= 320 && Math.abs(fx.meta.size[0] / fx.meta.size[1] - 16 / 9) < 0.05;
+const $ = (s) => document.querySelector(s);
+function el(tag, props = {}, kids = []) {
+  const e = Object.assign(document.createElement(tag), props);
+  for (const k of [].concat(kids)) e.append(k);
+  return e;
+}
+
+// ---- a live effect on a canvas, at an integer scale that fits the stage
+class Player {
+  constructor(canvas, fx, aspect, pad) {
+    Object.assign(this, { canvas, fx, ctx: canvas.getContext("2d"), opts: {}, flip: false, actor: true, speed: 1, playing: true });
+    this.bg = fx.meta.bg;
+    this.layout(aspect, pad);
+  }
+  // the art-pixel stage: the effect's canvas plus some room, stretched to the tile's aspect; CSS scales it up
+  layout(aspect, pad) {
+    Object.assign(this, { aspect, pad });
+    // an act needs room for the whole performance, not just the effect's canvas
+    const acted = this.acted, b = acted ? { ...actBounds(this.fx.mod) } : null;
+    // an act happens above the floor: don't spend the tile on bricks
+    if (b) b.y1 = Math.min(b.y1, 22);
+    const [w, h] = acted ? [b.x1 - b.x0, b.y1 - b.y0] : this.fx.meta.size, [ox, oy] = acted ? [-b.x0, -b.y0] : this.fx.meta.origin;
+    this.W = Math.ceil(Math.max(w * (acted ? Math.min(pad, 1.1) : pad), h * (acted ? Math.min(pad, 1.1) : pad) * aspect));
+    this.H = Math.ceil(this.W / aspect);
+    this.x = Math.floor((this.W - w) / 2) + ox;
+    // an act stands near the bottom of its tile, with the room above it
+    this.y = acted ? Math.max(oy + 2, this.H - b.y1 - 2) : Math.floor((this.H - h) / 2) + oy;
+    this.canvas.width = this.W;
+    this.canvas.height = this.H;
+    // shrinking pixel art nearest-neighbour drops whole 1 px lines; smooth it only when it has to shrink
+    const shown = this.canvas.getBoundingClientRect().width * devicePixelRatio;
+    this.canvas.style.imageRendering = shown && shown < this.W ? "auto" : "";
+    this.frame = createFrame(this.W, this.H);
+    this.img = this.ctx.createImageData(this.W, this.H);
+    this.setBg(this.bg);
+    this.restart();
+  }
+  setBg(kind) {
+    this.bg = kind;
+    this.bgBuf = kind === "none" ? null : backdrop(kind, this.W, this.H, this.y);
+    this.dirty = true;
+  }
+  // an effect with an act plays it, unless the character is switched off
+  get acted() {
+    return !!this.fx.mod.act && this.actor;
+  }
+  restart() {
+    this.inst = (this.acted ? createAct : createFx)(this.fx.mod, { x: this.x, y: this.y, flip: this.flip, ...this.opts });
+    this.acc = 0;
+    this.wait = 0;
+    this.dirty = true;
+  }
+  tick(dt) {
+    const m = this.fx.meta, step = 1 / m.fps;
+    if (this.playing) this.acc = Math.min(this.acc + dt * this.speed, 0.25);
+    let moved = false;
+    while (this.acc >= step) {
+      this.acc -= step;
+      if (!m.loop && (this.acted ? this.inst.done() : this.inst.t >= m.duration)) {
+        this.wait += step;
+        if (this.wait > 0.45) this.restart();
+      } else this.inst.update(step);
+      moved = true;
+    }
+    if (moved || this.dirty) this.render();
+  }
+  seek(t) {
+    this.restart();
+    this.inst.update(t);
+    this.render();
+  }
+  render() {
+    const f = clearFrame(this.frame);
+    if (this.acted) {
+      this.inst.draw(f);
+      composite(f, this.img.data, this.bgBuf);
+      const [sx, sy] = this.inst.shake;
+      if (sx || sy) this.ctx.clearRect(0, 0, this.W, this.H);
+      this.ctx.putImageData(this.img, sx, sy);
+      this.dirty = false;
+      return;
+    }
+    this.inst.draw(f, "back");
+    const m = this.fx.meta, tt = m.loop ? this.inst.t % m.duration : Math.min(this.inst.t, m.duration);
+    if (m.actor && this.actor) drawActor(painterFor(f).place(this.x, this.y, this.flip), this.inst.options.actor ?? stockActor(), actorAlphaOf(this.fx.mod, tt, this.inst.options));
+    this.inst.draw(f, "front");
+    composite(f, this.img.data, this.bgBuf);
+    this.ctx.putImageData(this.img, 0, 0);
+    this.dirty = false;
+  }
+}
+
+// ---- tiles
+const tiles = [];
+const sections = [];
+function build() {
+  $("#count").textContent = FX.length;
+  const main = $("#grid");
+  for (const c of categories) {
+    const list = FX.filter((f) => f.cat === c.id);
+    if (!list.length) continue;
+    const grid = el("div", { className: "grid" });
+    const sec = el("section", { id: c.id }, [el("div", { className: "section-head" }, [el("h2", { textContent: c.name + "." }), el("p", { textContent: c.blurb })]), grid]);
+    sections.push({ c, sec, list });
+    for (const fx of list) {
+      const cv = el("canvas", { ariaLabel: fx.name });
+      const b = fx.mod.act ? actBounds(fx.mod) : null, [fw, fh] = b ? [b.x1 - b.x0, b.y1 - b.y0] : fx.meta.size;
+      const fig = el("figure", { className: isScreen(fx) ? "tile big screen" : fw > 200 || fh > 170 || (b && (fw > 130 || fx.mod.act.target || fx.mod.act.targets)) ? "tile big" : "tile", tabIndex: 0 }, [
+        el("div", { className: "stage" }, cv),
+        el("figcaption", {}, [el("b", { textContent: fx.name }), el("small", { textContent: fx.meta.loop ? "loop" : `${+fx.meta.duration.toFixed(2)}s` })]),
+      ]);
+      const t = { fx, fig, cv, player: null, visible: false, hover: false };
+      fig.addEventListener("click", () => openDetail(fx));
+      fig.addEventListener("keydown", (e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), openDetail(fx)));
+      fig.addEventListener("pointerenter", () => (t.hover = true));
+      fig.addEventListener("pointerleave", () => (t.hover = false));
+      grid.append(fig);
+      tiles.push(t);
+    }
+    main.append(sec);
+  }
+  const io = new IntersectionObserver((entries) => {
+    for (const e of entries) {
+      const t = tiles.find((x) => x.fig === e.target);
+      t.visible = e.isIntersecting;
+      if (t.visible && !t.player) {
+        t.player = isScreen(t.fx) ? new Player(t.cv, t.fx, 16 / 9, 1) : new Player(t.cv, t.fx, 6 / 5, 1.25);
+        if (reduced) t.player.seek(t.fx.meta.duration * 0.4);
+      }
+    }
+  }, { rootMargin: "200px" });
+  tiles.forEach((t) => io.observe(t.fig));
+}
+
+// ---- filters
+const state = { cat: "all", q: "" };
+function chips() {
+  const box = $("#chips");
+  const mk = (id, label, n) => {
+    const b = el("button", { className: "chip", type: "button" }, [label, el("span", { textContent: n })]);
+    b.dataset.cat = id;
+    b.addEventListener("click", () => setCat(id));
+    box.append(b);
+  };
+  mk("all", "all", FX.length);
+  for (const s of sections) mk(s.c.id, s.c.name, s.list.length);
+}
+function setCat(id, fromHash = false) {
+  state.cat = sections.some((s) => s.c.id === id) ? id : "all";
+  document.querySelectorAll(".chip").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.cat === state.cat)));
+  if (!fromHash) history.replaceState(null, "", state.cat === "all" ? location.pathname : "#" + state.cat);
+  filter();
+  if (!fromHash) window.scrollTo({ top: 0 });
+}
+function filter() {
+  const q = state.q.trim().toLowerCase();
+  let shown = 0;
+  for (const s of sections) {
+    let any = false;
+    for (const fx of s.list) {
+      const t = tiles.find((x) => x.fx === fx);
+      const hit = (state.cat === "all" || state.cat === s.c.id) && (!q || [fx.id, fx.name, fx.meta.desc, ...fx.meta.tags].join(" ").toLowerCase().includes(q));
+      t.fig.hidden = !hit;
+      any ||= hit;
+      shown += hit;
+    }
+    s.sec.hidden = !any;
+  }
+  $("#none").hidden = shown > 0;
+}
+
+// ---- detail
+let detail = null;
+function openDetail(fx) {
+  const d = $("#detail");
+  const big = $("#big"), screen = isScreen(fx);
+  big.parentElement.classList.toggle("screen", screen);
+  detail = screen ? new Player(big, fx, 16 / 9, 1) : new Player(big, fx, 16 / 10, 1.6);
+  const m = fx.meta;
+  $("#d-name").textContent = m.name;
+  $("#d-id").textContent = fx.id;
+  $("#d-desc").textContent = m.desc;
+  const frames = Math.round(m.duration * m.fps) + (m.loop ? 0 : 1);
+  $("#d-facts").replaceChildren(
+    ...[["kind", m.loop ? "loop" : "one-shot"], ["length", `${+m.duration.toFixed(2)} s, ${frames} frames at ${m.fps} fps`], ...(fx.mod.act ? [["acted", actFacts(fx.mod)]] : []), ["canvas", `${m.size[0]} × ${m.size[1]} px`], ["tags", m.tags.join(", ")]].flatMap(([k, v]) => [el("dt", { textContent: k }), el("dd", { textContent: v })]),
+  );
+  // controls
+  $("#d-bg").replaceChildren(...BACKDROPS.concat("none").map((b) => btn(b, () => detail.setBg(b), b === m.bg, "bg")));
+  $("#d-speed").replaceChildren(...[0.25, 0.5, 1].map((s) => btn(`${s}×`, () => (detail.speed = s), s === 1, "speed")));
+  const pal = $("#d-pal");
+  pal.replaceChildren(el("option", { value: "", textContent: "its own" }), ...Object.keys(PAL).map((k) => el("option", { value: k, textContent: k })));
+  pal.value = "";
+  $("#d-actor").hidden = !m.actor;
+  $("#d-actor").setAttribute("aria-pressed", "true");
+  $("#d-flip").setAttribute("aria-pressed", "false");
+  $("#d-play").setAttribute("aria-pressed", "true");
+  $("#d-play").textContent = "pause";
+  $("#d-sheet").replaceChildren();
+  code(fx);
+  d.showModal();
+  d.scrollTop = 0;
+}
+// what the body does around the effect, in a line: the wind-up, the freeze, the recovery
+function actFacts(mod) {
+  const k = mod.act.poses, lead = Math.max(0, -k[0][0]), end = k[k.length - 1][0] - mod.meta.duration, hits = (mod.act.hits ?? []).filter((h) => h.stop);
+  const parts = [];
+  if (lead > 0) parts.push(`${lead.toFixed(2)} s wind-up`);
+  if (hits.length) parts.push(`${hits.length === 1 ? `${Math.round(hits[0].stop * 1000)} ms freeze` : `${hits.length} freezes`} at ${hits[0].t.toFixed(2)} s`);
+  if (!mod.meta.loop && end > 0.02) parts.push(`${end.toFixed(2)} s recovery`);
+  return parts.join(", ") || "the body moves with it";
+}
+function btn(label, fn, on, group) {
+  const b = el("button", { className: "btn", type: "button", textContent: label });
+  b.setAttribute("aria-pressed", String(!!on));
+  b.addEventListener("click", () => {
+    if (group) b.parentElement.querySelectorAll(".btn").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+    fn();
+  });
+  return b;
+}
+function code(fx) {
+  const v = fx.id.split("/")[1].replace(/-(\w)/g, (_, c) => c.toUpperCase());
+  const opts = { x: 160, y: 120, ...(detail.opts.palette ? { palette: "[…]" } : {}), ...(detail.flip ? { flip: true } : {}) };
+  const acted = !!fx.mod.act, make = acted ? "createAct" : "createFx";
+  $("#d-code").textContent = [
+    `const { createFrame, ${make}, composite } = __require("saga/Proyecto Proton el video Juego/pixelfx-main/gallery/pixelfx");`,
+    `import * as ${v} from "pixelfx/fx/${fx.id}";`,
+    ``,
+    `const frame = createFrame(320, 180);`,
+    `const fx = ${make}(${v}, ${JSON.stringify(opts).replace(/"\[…\]"/, "[…]").replace(/"(\w+)":/g, "$1: ").replace(/,/g, ", ")});`,
+    ``,
+    `// every tick`,
+    `fx.update(dt);`,
+    `fx.draw(frame);          // color + light buffers`,
+    `composite(frame, imageData.data, null);`,
+    ...(acted ? [``, `// your own character? read the timing: ${v}.act (poses, hits, freezes)`] : []),
+  ].join("\n");
+  $("#d-src").href = `${REPO}/blob/main/src/fx/${fx.id}.js`;
+}
+function sheet() {
+  const fx = detail.fx, m = fx.meta, [w, h] = m.size, n = Math.max(1, Math.round(m.duration * m.fps) + (m.loop ? 0 : 1));
+  const cols = Math.min(n, Math.max(1, Math.ceil(Math.sqrt((n * h) / w)))), rows = Math.ceil(n / cols);
+  const cv = el("canvas", { width: cols * w, height: rows * h }), ctx = cv.getContext("2d");
+  const frame = createFrame(w, h), img = ctx.createImageData(w, h);
+  const inst = createFx(fx.mod, { x: m.origin[0], y: m.origin[1], ...detail.opts, flip: detail.flip });
+  for (let i = 0; i < n; i++) {
+    if (i) inst.update(1 / m.fps);
+    inst.draw(clearFrame(frame));
+    composite(frame, img.data, null);
+    ctx.putImageData(img, (i % cols) * w, Math.floor(i / cols) * h);
+  }
+  const k = Math.max(1, Math.min(4, Math.floor(1100 / (cols * w))));
+  const pic = el("img", { src: cv.toDataURL("image/png"), alt: `${m.name} sprite sheet`, width: cols * w * k, height: rows * h * k });
+  $("#d-sheet").replaceChildren(pic, el("p", { textContent: `${n} frames of ${w} × ${h} px, ${cols} across, ${m.fps} fps, ${m.loop ? "loops" : "plays once"}. Save the image, or run: node tools/render.mjs ${fx.id} --sheet` }));
+}
+function wireDetail() {
+  const d = $("#detail");
+  $("#d-close").addEventListener("click", () => d.close());
+  d.addEventListener("close", () => (detail = null));
+  d.addEventListener("click", (e) => e.target === d && d.close());
+  $("#d-play").addEventListener("click", (e) => {
+    detail.playing = !detail.playing;
+    e.target.setAttribute("aria-pressed", String(detail.playing));
+    e.target.textContent = detail.playing ? "pause" : "play";
+  });
+  $("#d-again").addEventListener("click", () => detail.restart());
+  $("#d-flip").addEventListener("click", (e) => {
+    detail.flip = !detail.flip;
+    e.target.setAttribute("aria-pressed", String(detail.flip));
+    detail.restart();
+    code(detail.fx);
+  });
+  $("#d-actor").addEventListener("click", (e) => {
+    detail.actor = !detail.actor;
+    e.target.setAttribute("aria-pressed", String(detail.actor));
+    // with an act, the character is the performance: off shows the effect alone, as a sprite sheet has it
+    if (detail.fx.mod.act) detail.layout(detail.aspect, detail.pad);
+    detail.dirty = true;
+  });
+  $("#d-seed").addEventListener("click", () => {
+    detail.opts.seed = 1 + Math.floor(Math.random() * 9999);
+    detail.restart();
+  });
+  $("#d-pal").addEventListener("change", (e) => {
+    if (e.target.value) detail.opts.palette = PAL[e.target.value];
+    else delete detail.opts.palette;
+    detail.restart();
+    code(detail.fx);
+  });
+  $("#d-make").addEventListener("click", sheet);
+  $("#d-copy").addEventListener("click", async (e) => {
+    const text = $("#d-code").textContent;
+    try {
+      await navigator.clipboard.writeText(text);
+      e.target.textContent = "copied";
+    } catch {
+      getSelection().selectAllChildren($("#d-code"));
+      e.target.textContent = "selected";
+    }
+    setTimeout(() => (e.target.textContent = "copy"), 1400);
+  });
+}
+
+// ---- the clock
+let last = performance.now();
+function frameLoop(now) {
+  const dt = Math.min(0.1, (now - last) / 1000);
+  last = now;
+  if (detail) detail.tick(dt);
+  else for (const t of tiles) if (t.visible && t.player && !t.fig.hidden && (!reduced || t.hover)) t.player.tick(dt);
+  requestAnimationFrame(frameLoop);
+}
+
+build();
+chips();
+wireDetail();
+$("#q").addEventListener("input", (e) => {
+  state.q = e.target.value;
+  filter();
+});
+setCat(location.hash.slice(1) || "all", true);
+addEventListener("hashchange", () => setCat(location.hash.slice(1) || "all", true));
+requestAnimationFrame(frameLoop);
+
+  
   }
   };
   const __cache = {};

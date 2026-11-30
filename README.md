@@ -80,3 +80,14 @@ Esto regenerará automáticamente todas las carpetas de `saga/`, `Proyecto-Proto
 ### 3. Subir Fotografías de Apuntes a Mano sobre el Lore
 1. Coloca tus fotografías (`.jpg`, `.png`, `.webp`, `.heic`) en [`saga/lore_y_apuntes/fotos_apuntes_mano/`](saga/lore_y_apuntes/fotos_apuntes_mano/) o cárgales vista previa desde la pestaña **"💎 Lore, Gemas & Apuntes"** de la web.
 2. También puedes enviar las fotos directamente en el chat para transcribirlas en [`saga/lore_y_apuntes/transcripciones_apuntes/`](saga/lore_y_apuntes/transcripciones_apuntes/) e integrar sus revelaciones a las fichas de personajes y escaletas de los Libros 2 y 3.
+
+### 4. Generar capítulos del audiolibro con ElevenLabs
+Configura `ELEVENLABS_API_KEY` en `.env`. El ID de voz predeterminado es la voz clonada `J1MJX4cMJWohOm67gEFi`; puedes reemplazarlo definiendo `ELEVENLABS_VOICE_ID` en `.env`. El generador comprueba el saldo antes de enviar texto y guarda partes MP3 reanudables en `proyecto_proton/outputs/MiAudiolibro/capitulo_N/`.
+
+Primero valida el texto y el saldo sin consumir créditos:
+
+```bash
+python narrador.py --canon-capitulos 3 4 5 6 --forzar-capitulos 3 --solo-validar
+```
+
+Cuando la validación sea correcta, quita `--solo-validar` para generar las partes y sus pistas MP3 fusionadas. Ejecuta `python book_builder.py` para actualizar el catálogo de audio de la aplicación web.

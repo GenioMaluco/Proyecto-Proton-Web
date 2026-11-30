@@ -757,12 +757,13 @@ const FX_LIST = Object.entries(ALL_EFFECTS_MAP).map(([id, mod]) => {
 // ---- 5. Estado del Estudio ----
 const studioState = {
   charId: "cisco",
+  useDefaultPixelFxRig: true, // Por defecto mantiene el personaje y animaciones originales de pixelfx-main/gallery/index.html
   rig: { ...PROTON_CHARACTER_PRESETS.cisco, weaponOverride: "esfera_diquis" },
-  activeFxId: "proton/gem-awakening",
+  activeFxId: "moves/sword-combo",
   sceneKind: "proton_cascada",
   chapterBgUrl: "",
   chapterBgAlpha: 0.45,
-  weatherFxId: "weather/fireflies",
+  weatherFxId: "none",
   useGemPaletteOnFx: false,
   showCharacter: true,
   showTarget: true,
@@ -816,7 +817,7 @@ class StudioStagePlayer {
   }
 
   setupStage() {
-    setCharacterRig(studioState.rig);
+    setCharacterRig(studioState.useDefaultPixelFxRig ? null : studioState.rig);
     const fx = this.fxEntry;
     const acted = this.acted;
     const b = acted ? { ...actBounds(fx.mod) } : null;
@@ -911,7 +912,7 @@ class StudioStagePlayer {
   }
 
   restart() {
-    setCharacterRig(studioState.rig);
+    setCharacterRig(studioState.useDefaultPixelFxRig ? null : studioState.rig);
     const fx = this.fxEntry;
     const isDirectWeather = fx.id.startsWith("weather/");
     const opts = {
@@ -1126,7 +1127,7 @@ class StudioStagePlayer {
 
 // ---- 7. Generación de Sprite Sheet (.sheet.png) y Metadatos (.sheet.json / .proton.json) ----
 function generateSpriteSheetBundle(stagePlayer) {
-  setCharacterRig(studioState.rig);
+  setCharacterRig(studioState.useDefaultPixelFxRig ? null : studioState.rig);
   const fx = stagePlayer.fxEntry;
   const m = fx.meta;
   const acted = stagePlayer.acted;
@@ -1279,6 +1280,10 @@ export function initProtonGameStudio() {
         <!-- Personalizador de Colores, Complexión y Arma -->
         <div class="studio-subbox">
           <h4>🎨 Apariencia y Esqueleto 3D (rig.js)</h4>
+          <label class="studio-checkbox-row" style="margin-bottom:0.65rem;padding:0.45rem 0.6rem;background:rgba(56,189,248,0.12);border:1px solid rgba(56,189,248,0.35);border-radius:8px;">
+            <input type="checkbox" id="st-use-default-pixelfx" checked />
+            <span style="color:#38bdf8;font-weight:700;">✨ Usar Sprites y Animaciones por Default de PixelFX (gallery/index.html)</span>
+          </label>
           <div class="studio-form-grid">
             <label class="studio-field">
               <span>Complexión</span>
@@ -1421,6 +1426,25 @@ export function initProtonGameStudio() {
             <button type="button" id="st-btn-dl-proton" class="btn-secondary">
               🧬 Descargar Personaje Completo (.proton.json)
             </button>
+            <a
+              href="saga/Proyecto%20Proton%20el%20video%20Juego/libresprite_proyecto_proton/Proyecto_Proton_MASTER_Todo_En_Uno.ase"
+              download="Proyecto_Proton_MASTER_Todo_En_Uno.ase"
+              class="btn-primary"
+              style="text-decoration:none;background:linear-gradient(135deg,#f59e0b,#ec4899);color:#041019;"
+              title="Proyecto único de LibreSprite con los 20 personajes, armas, accesorios, criaturas, objetos del hospital y efectos FX separados por capas y 13 fotogramas"
+            >
+              🎨 Proyecto Maestro LibreSprite (.ase Todo-en-Uno)
+            </a>
+            <a
+              id="st-btn-dl-char-ase"
+              href="saga/Proyecto%20Proton%20el%20video%20Juego/libresprite_proyecto_proton/personajes_individuales_ase/cisco.ase"
+              download="cisco.ase"
+              class="btn-secondary"
+              style="text-decoration:none;"
+              title="Descargar archivo .ase multicapa de 56x56 px del personaje seleccionado para LibreSprite"
+            >
+              🧍 Personaje en LibreSprite (.ase 56×56)
+            </a>
           </div>
 
           <div id="st-sheet-preview-box" class="studio-sheet-preview" style="display:none;"></div>
@@ -1602,6 +1626,13 @@ export function initProtonGameStudio() {
       studioState.activeFxId = studioState.assignedMoves[0];
     }
 
+    const charAseBtn = document.getElementById("st-btn-dl-char-ase");
+    if (charAseBtn) {
+      charAseBtn.href = `saga/Proyecto%20Proton%20el%20video%20Juego/libresprite_proyecto_proton/personajes_individuales_ase/${charId}.ase`;
+      charAseBtn.download = `${charId}.ase`;
+      charAseBtn.textContent = `🧍 ${charId}.ase (LibreSprite 56×56)`;
+    }
+
     renderCharacterRoster();
     renderCanonCard();
     syncRigInputsFromState();
@@ -1707,6 +1738,11 @@ export function initProtonGameStudio() {
   document.getElementById("st-use-gem-palette").addEventListener("change", (e) => {
     studioState.useGemPaletteOnFx = e.target.checked;
     stagePlayer.restart();
+  });
+
+  document.getElementById("st-use-default-pixelfx")?.addEventListener("change", (e) => {
+    studioState.useDefaultPixelFxRig = e.target.checked;
+    stagePlayer.setupStage();
   });
 
   document.getElementById("btn-reset-canon-rig").addEventListener("click", () => {

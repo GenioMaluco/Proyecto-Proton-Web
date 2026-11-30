@@ -93,7 +93,7 @@ CAPITULOS_METADATA: List[Dict[str, Any]] = [
         "personajes_ids": ["cisco", "nawa", "curre", "loky", "pipo_ramses", "don_paco", "droid", "chamanes", "tribu_diquis"],
         "gemas_ids": ["gema_roja"],
         "ilustracion": "Proyecto-Proton/src/2. Aventura en el vórtice temporal.png",
-        "audio_folder": None,
+        "audio_folder": "proyecto_proton/outputs/MiAudiolibro/capitulo_4",
     },
     {
         "index": 5,
@@ -109,7 +109,7 @@ CAPITULOS_METADATA: List[Dict[str, Any]] = [
         "personajes_ids": ["cisco", "nawa", "loky", "pipo_ramses", "droid", "cristobal_colon", "espanoles"],
         "gemas_ids": ["gema_roja"],
         "ilustracion": "Proyecto-Proton/Personajes/Jawa-Pipo.jpg",
-        "audio_folder": None,
+        "audio_folder": "proyecto_proton/outputs/MiAudiolibro/capitulo_5",
     },
     {
         "index": 6,
@@ -125,7 +125,7 @@ CAPITULOS_METADATA: List[Dict[str, Any]] = [
         "personajes_ids": ["cisco", "nawa", "gil", "curre", "tamanco", "loky", "droid", "cristobal_colon", "pipo_ramses", "chamanes", "tribu_diquis", "espanoles"],
         "gemas_ids": ["gema_roja", "gema_amarilla", "gema_blanca", "gema_verde", "gema_naranja", "gema_morada", "gema_indigo", "gema_azul"],
         "ilustracion": "Proyecto-Proton/src/2. Aventura en el vórtice temporal.png",
-        "audio_folder": None,
+        "audio_folder": "proyecto_proton/outputs/MiAudiolibro/capitulo_6",
     },
     {
         "index": 7,
@@ -141,7 +141,7 @@ CAPITULOS_METADATA: List[Dict[str, Any]] = [
         "personajes_ids": ["cisco", "nawa", "gil", "curre", "tamanco", "loky", "droid", "shilea", "dulcehe", "quepoa", "chamanes", "tribu_diquis", "espanoles", "la_banshee", "guardian_norte"],
         "gemas_ids": ["gema_blanca", "gema_verde", "gema_naranja", "gema_morada", "gema_indigo"],
         "ilustracion": "Proyecto-Proton/src/2. Aventura en el vórtice temporal.png",
-        "audio_folder": None,
+        "audio_folder": "proyecto_proton/outputs/MiAudiolibro/capitulo_7",
     },
     {
         "index": 8,
@@ -157,7 +157,7 @@ CAPITULOS_METADATA: List[Dict[str, Any]] = [
         "personajes_ids": ["cisco", "nawa", "gil", "curre", "loky", "droid", "pipo_ramses", "tribu_diquis", "espanoles"],
         "gemas_ids": ["gema_roja", "gema_amarilla", "gema_blanca", "gema_verde", "gema_naranja", "gema_morada", "gema_indigo", "gema_azul"],
         "ilustracion": "Proyecto-Proton/Personajes/Jawa-Pipo.jpg",
-        "audio_folder": None,
+        "audio_folder": "proyecto_proton/outputs/MiAudiolibro/capitulo_8",
     },
     {
         "index": 9,
@@ -173,7 +173,7 @@ CAPITULOS_METADATA: List[Dict[str, Any]] = [
         "personajes_ids": ["cisco", "nawa", "gil", "don_paco", "curre", "tamanco", "loky", "droid", "cristobal_colon", "obstetra_rodriguez", "chamanes", "tribu_diquis", "espanoles"],
         "gemas_ids": ["gema_azul", "gema_roja", "gema_amarilla", "gema_blanca", "gema_verde", "gema_naranja", "gema_morada", "gema_indigo"],
         "ilustracion": "Proyecto-Proton/src/1. Don Paco y Francisco en el hospital.png",
-        "audio_folder": None,
+        "audio_folder": "proyecto_proton/outputs/MiAudiolibro/capitulo_9",
     },
     {
         "index": 10,
@@ -189,7 +189,7 @@ CAPITULOS_METADATA: List[Dict[str, Any]] = [
         "personajes_ids": ["cisco", "curre", "nawa", "gil", "don_paco", "doctor_miranda", "chamanes", "tribu_diquis"],
         "gemas_ids": ["gema_azul", "gema_roja", "gema_amarilla", "gema_blanca", "gema_verde", "gema_naranja", "gema_morada", "gema_indigo"],
         "ilustracion": "Proyecto-Proton/src/2. Aventura en el vórtice temporal.png",
-        "audio_folder": None,
+        "audio_folder": "proyecto_proton/outputs/MiAudiolibro/capitulo_10",
     },
 ]
 

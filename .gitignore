@@ -45,3 +45,7 @@ secrets.txt
 # Logs y databases
 *.log
 *.sqlite
+
+# Caché local del editor Godot 4 y entornos pesados locales
+.godot/
+xtts_env/
